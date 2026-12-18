@@ -4,9 +4,11 @@
 const FACTIONS = {
   Ezomyte:  { color: '#4a90e2' },
   Maraketh: { color: '#c98a1e' },
-  Karui:    { color: '#d9475f' },
+  Karui:    { color: '#2fae7f' },
 };
 const FACTION_ORDER = ['Ezomyte', 'Maraketh', 'Karui'];
+// Faction artwork: drop images into web/img/factions/ (ezomyte.jpg, maraketh.jpg, karui.jpg). Missing files simply show nothing.
+const fArt = (f) => `url('img/factions/${String(f).toLowerCase()}.jpg')`;
 const UNKNOWN_COLOR = '#7d818b';
 // On GitHub Pages the data comes from the repo's `data` branch, written every 5 minutes by a GitHub Action.
 // Locally it comes from the Java server's /api.
@@ -246,7 +248,7 @@ function factionStats() {
 function renderStandings() {
   const stats = factionStats();
   $('#banners').innerHTML = stats.map((s, i) => `
-    <div class="banner ${S.filters.factions.has(s.f) ? '' : 'off'}" style="--c:${fColor(s.f)}" data-f="${s.f}">
+    <div class="banner ${S.filters.factions.has(s.f) ? '' : 'off'}" style="--c:${fColor(s.f)};--art:${fArt(s.f)}" data-f="${s.f}">
       <div class="rank">${ROMAN[i]}${i === 0 ? `<span class="crown">♛ ${t('leader')}</span>` : ''}</div>
       <h2>${esc(s.f)}</h2>
       <div class="big"><b>${s.castles}</b><span>${plural(s.castles, t('castles_n'))}</span><em>${fmtPct(s.share)}</em></div>
@@ -549,7 +551,7 @@ function castleCard(c) {
   const en = enemyNeighbours(c);
   const adj = c.adjacent_castle_indices || [];
   const hist = S.events.filter((e) => e.index === c.index);
-  return `<div class="castle-card" style="--c:${fColor(c.faction)}">
+  return `<div class="castle-card" style="--c:${fColor(c.faction)};--art:${fArt(c.faction)}">
     <div class="head">
       <button class="close" data-close title="×">✕</button>
       <div class="kicker">${dot(c.faction)}${esc(c.faction)}</div>

@@ -68,6 +68,10 @@ button { cursor: pointer; }
   border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); cursor: pointer; transition: transform .15s, border-color .15s; }
 .banner:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 60%, var(--line)); }
 .banner.off { opacity: .45; filter: saturate(.4); }
+.banner::before { content: ""; position: absolute; inset: 0; background: var(--art, none) right center / cover no-repeat;
+  opacity: .5; -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 95%); mask-image: linear-gradient(90deg, transparent 25%, #000 95%);
+  pointer-events: none; }
+.banner > * { position: relative; z-index: 1; }
 .banner::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); }
 .banner .rank { font: 700 12px var(--display); color: var(--c); letter-spacing: 2px; display: flex; align-items: center; gap: 8px; }
@@ -164,6 +168,11 @@ input[type=checkbox] { accent-color: var(--gold); }
 .feed .r { text-align: right; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .feed .r b { display: block; color: var(--text); font-size: 13px; }
 
+.castle-card .head::before { content: ""; position: absolute; inset: 0; background: var(--art, none) center / cover no-repeat;
+  opacity: .35; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent);
+  pointer-events: none; }
+.castle-card .head > * { position: relative; }
+.castle-card .close { z-index: 1; }
 .castle-card .head { position: relative; padding: 20px 18px 16px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--c) 30%, var(--surface)) 0%, var(--surface) 80%);
   border-bottom: 1px solid var(--line); }
