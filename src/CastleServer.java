@@ -125,7 +125,13 @@ public class CastleServer {
             synchronized (lock) {
                 fetchedAt = System.currentTimeMillis();
                 lastError = null;
-                if (latest != null && Objects.equals(update, lastUpdate(latest))) return false; // nothing new
+                String current = latest != null ? lastUpdate(latest) : null;
+                if (Objects.equals(update, current)) return false; // nothing new
+                // CDN edges sometimes serve an older copy; never step back in time (ISO-8601 UTC compares as text)
+                if (update != null && current != null && update.compareTo(current) < 0) {
+                    System.out.println(Instant.now() + "  ignored stale copy " + update + " (have " + current + ")");
+                    return false;
+                }
                 if (latest != null) diff(latest, parsed, update);
                 latest = parsed;
                 latestRaw = body;
