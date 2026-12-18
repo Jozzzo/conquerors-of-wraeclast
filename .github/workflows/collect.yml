@@ -1,9 +1,11 @@
 name: Collect castle data
 
-# GGG refreshes the endgame-castles API about every 5 minutes. GitHub's cron is best-effort and often
-# starts late, so each run keeps checking every 30 seconds for ~4.5 minutes and commits every new
-# snapshot right away. Runs queue behind each other (one writer at a time), so coverage stays continuous
-# even when the schedule drifts.
+# GGG refreshes the endgame-castles API about every 5 minutes. Each run checks every 30 seconds for
+# ~4.5 minutes, commits every new snapshot, then queues the next run itself (workflow_dispatch is allowed
+# with GITHUB_TOKEN). GitHub's cron is best-effort and can skip for long stretches, so it only serves as a
+# watchdog that restarts the chain if it ever breaks. The concurrency group keeps one run at a time and
+# collapses extra queued runs into one.
+# To stop collecting: disable this workflow in the Actions tab.
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -11,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: collect
@@ -56,3 +59,9 @@ jobs:
             fi
             sleep 30
           done
+
+      - name: Queue the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run collect.yml --ref main -R "${{ github.repository }}"
