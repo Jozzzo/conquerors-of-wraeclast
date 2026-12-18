@@ -222,6 +222,7 @@ async function loadAll(force) {
       S.meta = st.upstream.meta || {};
       S.castles = (st.upstream.data || []).slice().sort((a, b) => a.index - b.index);
       S.byIdx = new Map(S.castles.map((c) => [c.index, c]));
+      S._p90 = S._p99 = undefined; // analysis caches
       const [ev, tl] = await Promise.all([
         fetch(dataUrl('events'), { cache: 'no-store' }).then((x) => x.json()).catch(() => []),
         fetch(dataUrl('timeline'), { cache: 'no-store' }).then((x) => x.json()).catch(() => []),
@@ -242,6 +243,7 @@ function renderAll() {
   applyLang();
   renderStatus();
   if (typeof renderWarRoom === 'function') { renderMe(); renderWarRoom(); renderOnboarding(); }
+  if (typeof renderLensBar === 'function') renderLensBar();
   renderStandings();
   renderToolbar();
   renderMap();
@@ -379,8 +381,9 @@ function renderMap() {
   svg.innerHTML = `${terr}<g>${edges}</g>${S.showTerr ? S.terrLabels : ''}<g>${nodes}</g>`;
 
   const anyFlag = (k) => S.castles.some((c) => flagInfo(c.flags).some((f) => f.kind === k));
-  $('#mapLegend').innerHTML =
-    FACTION_ORDER.map((f) => `<span>${crest(f)}${f}</span>`).join('') +
+  const lensLg = typeof lensLegend === 'function' ? lensLegend() : null;
+  $('#mapLegend').innerHTML = (lensLg ||
+    FACTION_ORDER.map((f) => `<span>${crest(f)}${f}</span>`).join('')) +
     `<span><svg width="24" height="4"><line x1="1" y1="2" x2="23" y2="2" stroke="#e9dcc0" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/></svg>${t('frontline_edge')}</span>` +
     (anyFlag('attack') ? `<span style="color:#ffb4ad">⚔ ${t('under_attack')}</span>` : '') +
     (anyFlag('blood') ? `<span style="color:#ff8c9b">☾ ${t('blood_moon')}</span>` : '');
@@ -431,8 +434,10 @@ function territoryLayer(pos, visible, maxC) {
     const cs = [0, 1, 2, 3, 4, 5].map((i) => hexCorner(tl.x, tl.y, i));
     const poly = 'M' + cs.map((c) => c.join(',')).join('L') + 'Z';
     if (!tl.owner) { empty += poly; continue; }
-    const f = tl.owner.faction, key = f + '|' + (visible(tl.owner) ? 1 : 0);
-    fill[key] = (fill[key] || '') + poly;
+    const f = tl.owner.faction, vis = visible(tl.owner) ? 1 : 0, key = f + '|' + vis;
+    const lf = typeof lensFill === 'function' ? lensFill(tl.owner) : null; // active map lens recolours provinces
+    const fkey = (lf ? '#' + lf : f) + '|' + vis;
+    fill[fkey] = (fill[fkey] || '') + poly;
     clip[f] = (clip[f] || '') + poly;
     if (tl.owner.index === sel) selFill += poly;
     for (let k = 0; k < 6; k++) {
@@ -449,17 +454,21 @@ function territoryLayer(pos, visible, maxC) {
   let out = `<defs>${Object.entries(clip).map(([f, d]) => `<clipPath id="${fid(f)}"><path d="${d}"/></clipPath>`).join('')}
     ${selFill ? `<clipPath id="clip-sel"><path d="${selFill}"/></clipPath>` : ''}</defs>
     <path d="${empty}" fill="none" stroke="#ffffff" stroke-opacity=".035" stroke-width=".8"/>`;
+  const lensOn = Object.keys(fill).some((k) => k.startsWith('#'));
   for (const [key, d] of Object.entries(fill)) {
-    const [f, vis] = key.split('|'), col = fColor(f), on = vis === '1';
-    out += `<path d="${d}" fill="${col}" fill-opacity="${on ? 0.26 : 0.06}" stroke="${col}" stroke-opacity="${on ? 0.10 : 0.03}" stroke-width=".8"/>`;
+    const [f, vis] = key.split('|'), on = vis === '1', isLens = f.startsWith('#');
+    const col = isLens ? f.slice(1) : fColor(f);
+    out += isLens
+      ? `<path d="${d}" fill="${col}" fill-opacity="${on ? 0.92 : 0.12}" stroke="#0d0c0b" stroke-opacity=".35" stroke-width=".8"/>`
+      : `<path d="${d}" fill="${col}" fill-opacity="${on ? 0.26 : 0.06}" stroke="${col}" stroke-opacity="${on ? 0.10 : 0.03}" stroke-width=".8"/>`;
   }
   out += `<path d="${prov}" fill="none" stroke="#0d0c0b" stroke-opacity=".45" stroke-width="1.1" stroke-dasharray="3 2.5"/>`;
   for (const [key, d] of Object.entries(border)) {
     const [f, vis] = key.split('|'), col = fColor(f), on = vis === '1';
     // clipped to the faction's own hexes, so each side of a border shows its own colour (Civ-style double line)
     out += `<g clip-path="url(#${fid(f)})" opacity="${on ? 1 : 0.25}" stroke-linecap="round" fill="none">
-      <path d="${d}" stroke="${col}" stroke-opacity=".22" stroke-width="12"/>
-      <path d="${d}" stroke="${col}" stroke-width="4.5"/></g>`;
+      ${lensOn ? '' : `<path d="${d}" stroke="${col}" stroke-opacity=".22" stroke-width="12"/>`}
+      <path d="${d}" stroke="${col}" stroke-width="${lensOn ? 3.5 : 4.5}"/></g>`;
   }
   if (selFill) {
     out += `<path d="${selFill}" fill="#fff" fill-opacity=".07"/>
@@ -518,6 +527,12 @@ function regionLabels(tiles, visible) {
 
 const tileOwnerAt = (x, y) => (S.tiles ? S.tiles.get(pixelToHex(x, y))?.owner : null) || null;
 
+function tooltipAnalysis(c) {
+  const { v, k } = analysisRows(c);
+  return `<div class="row"><span>${t('vuln')}</span><span class="num">${fmtPct(v.score)}</span></div>
+    ${S.lens === 'vuln' ? `<div class="tt-why">${v.why.map(esc).join(' · ')}</div>` : ''}
+    ${k ? `<div class="tt-key">${icon('pin')} ${t('key_castle')}: ${t('key_cut', k, plural(k, t('castles_n')))}</div>` : ''}`;
+}
 function castleTooltip(c) {
   const flags = flagInfo(c.flags);
   const en = enemyNeighbours(c).length;
@@ -527,6 +542,7 @@ function castleTooltip(c) {
     <div class="row"><span>${t('strength')}</span><span class="num">${fmtStr(c.relative_strength)}</span></div>
     <div class="row"><span>${t('held_for')}</span><span class="num">${fmtDuration(heldMs(c))}</span></div>
     ${en ? `<div class="row"><span>${t('enemy_nb')}</span><span class="num">${en}</span></div>` : ''}
+    ${typeof analysisRows === 'function' ? tooltipAnalysis(c) : ''}
     ${flags.map((f) => `<div class="row"><span>${flagIcon(f.kind)}</span><span>${esc(f.label)}</span></div>`).join('')}`;
 }
 
@@ -634,6 +650,15 @@ function overview() {
   </div>`;
 }
 
+function cardAnalysis(c) {
+  const { v, k } = analysisRows(c);
+  return `<section class="vuln-box ${v.score > 0.6 ? 'bad' : ''}">
+    <h3>${icon('alert')}${t('vuln')} <span class="num">${fmtPct(v.score)}</span></h3>
+    <div class="meter vuln"><i style="width:${v.score * 100}%"></i></div>
+    <p class="hint">${v.why.map(esc).join(' · ')}</p>
+    ${k ? `<p class="key-note">${icon('pin')} <b>${t('key_castle')}</b> — ${t('key_cut', k, plural(k, t('castles_n')))}</p>` : ''}
+  </section>`;
+}
 function castleCard(c) {
   const flags = flagInfo(c.flags);
   const en = enemyNeighbours(c);
@@ -654,6 +679,7 @@ function castleCard(c) {
         <div class="stat"><span>${icon('clock')}${t('held_for')}</span><b>${fmtDuration(heldMs(c))}</b></div>
         <div class="stat"><span>${icon('swords')}${t('enemy_nb')}</span><b>${en.length}</b> <small>/ ${adj.length}</small></div>
       </div>
+      ${typeof analysisRows === 'function' ? cardAnalysis(c) : ''}
       <section><h3>${t('flags')}</h3>
         ${flags.length ? flags.map((f) => `<span class="flag ${f.kind}" title="${esc(f.key)}">${flagIcon(f.kind)} ${esc(f.label)}</span>`).join('') : `<p class="hint">${t('no_flags')}</p>`}
       </section>
@@ -801,47 +827,6 @@ function renderCaptures(el) {
       `<div class="row"><span>Σ</span><span class="num">${total}</span></div>`, e);
   });
   svg.addEventListener('pointerleave', hideTip);
-}
-
-function renderTimeline() {
-  const el = $('#tab-timeline');
-  const pts = S.timeline.filter((p) => p.t).map((p) => ({ t: new Date(p.t).getTime(), f: p.factions || {} }));
-  if (pts.length < 2) { el.innerHTML = `<p class="tab-intro">${t('intro_timeline')}</p><p class="note">${t('timeline_none')}</p>`; return; }
-  const names = FACTION_ORDER.filter((f) => pts.some((p) => p.f[f]));
-  const W = Math.max(600, el.clientWidth || 900), H = 300, m = { l: 32, r: 110, t: 12, b: 26 };
-  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
-  const max = niceMax(Math.max(...pts.flatMap((p) => names.map((f) => p.f[f]?.castles || 0))));
-  const x = (ts) => m.l + ((ts - t0) / Math.max(1, t1 - t0)) * (W - m.l - m.r);
-  const y = (v) => H - m.b - (v / max) * (H - m.t - m.b);
-  const lines = names.map((f) => `<path class="series" stroke="${fColor(f)}" d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ',' + y(p.f[f]?.castles || 0).toFixed(1)).join(' ')}"/>`).join('');
-  const last = pts[pts.length - 1];
-  const ends = names.map((f) => ({ f, v: last.f[f]?.castles || 0, y: y(last.f[f]?.castles || 0) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
-  const labels = ends.map((e) => `<text x="${W - m.r + 10}" y="${e.y + 4}" fill="#ece6dc" font-size="12">${e.f} · ${e.v}</text>`).join('');
-  const fmtT = (ts) => new Date(ts).toLocaleString(S.lang, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const nx = Math.max(2, Math.floor((W - m.l - m.r) / 150));
-  const xt = Array.from({ length: nx + 1 }, (_, i) => t0 + ((t1 - t0) / nx) * i);
-  el.innerHTML = `<p class="tab-intro">${t('intro_timeline')}</p>${legendHtml(names)}
-    <svg class="chart" viewBox="0 0 ${W} ${H}" id="tlChart">
-      <g class="grid">${ticks(max).map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`).join('')}</g>
-      <g class="axis">${ticks(max).map((v) => `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`).join('')}
-        ${xt.map((ts) => `<text x="${x(ts)}" y="${H - 6}" text-anchor="middle">${fmtT(ts)}</text>`).join('')}</g>
-      ${lines}${labels}
-      <line class="cross hidden" id="tlCross" y1="${m.t}" y2="${H - m.b}"/><g id="tlDots"></g>
-      <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="tlHit"/>
-    </svg>`;
-  const svg = $('#tlChart');
-  $('#tlHit').addEventListener('pointermove', (e) => {
-    const r = svg.getBoundingClientRect();
-    const sx = ((e.clientX - r.left) / r.width) * W;
-    let best = pts[0];
-    for (const p of pts) if (Math.abs(x(p.t) - sx) < Math.abs(x(best.t) - sx)) best = p;
-    const cx = x(best.t), cross = $('#tlCross');
-    cross.classList.remove('hidden'); cross.setAttribute('x1', cx); cross.setAttribute('x2', cx);
-    $('#tlDots').innerHTML = names.map((f) => `<circle cx="${cx}" cy="${y(best.f[f]?.castles || 0)}" r="4.5" fill="${fColor(f)}" stroke="#161412" stroke-width="2"/>`).join('');
-    showTip(`<div class="tt-head">${fmtT(best.t)}</div>` + names.map((f) => `<div class="row"><span>${fTag(f)}</span><span class="num">${best.f[f]?.castles || 0}</span></div>`).join(''), e);
-  });
-  $('#tlHit').addEventListener('pointerleave', () => { hideTip(); $('#tlCross').classList.add('hidden'); $('#tlDots').innerHTML = ''; });
 }
 
 function renderAccounts() {
