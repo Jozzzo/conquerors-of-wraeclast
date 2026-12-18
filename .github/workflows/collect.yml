@@ -1,7 +1,9 @@
 name: Collect castle data
 
-# GGG refreshes the endgame-castles API about every 5 minutes, so we check on the same cadence.
-# Each new snapshot is compared with the previous one; changes are appended to the `data` branch.
+# GGG refreshes the endgame-castles API about every 5 minutes. GitHub's cron is best-effort and often
+# starts late, so each run keeps checking every 30 seconds for ~4.5 minutes and commits every new
+# snapshot right away. Runs queue behind each other (one writer at a time), so coverage stays continuous
+# even when the schedule drifts.
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -17,7 +19,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
 
@@ -32,19 +34,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Fetch GGG API and record changes
-        id: collect
+      - name: Compile collector
         run: |
-          out=$(java src/CastleServer.java --collect data-branch)
-          echo "$out"
-          echo "result=$(echo "$out" | tail -n1)" >> "$GITHUB_OUTPUT"
+          mkdir -p build
+          javac -d build src/CastleServer.java
 
-      - name: Commit new data
-        if: steps.collect.outputs.result == 'CHANGED'
-        working-directory: data-branch
+      - name: Collect for ~4.5 minutes
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "data: $(jq -r '.upstream.meta.last_update' latest.json)"
-          git push -q
+          git -C data-branch config user.name "github-actions[bot]"
+          git -C data-branch config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          end=$((SECONDS + 270))
+          while [ $SECONDS -lt $end ]; do
+            out=$(java -cp build CastleServer --collect data-branch 2>&1) || true
+            echo "$out" | tail -n 2
+            if [ "$(echo "$out" | tail -n 1)" = "CHANGED" ]; then
+              cd data-branch
+              git add -A
+              git commit -q -m "data: $(jq -r '.upstream.meta.last_update' latest.json)"
+              git push -q || { git pull -q --rebase && git push -q; }
+              cd ..
+            fi
+            sleep 30
+          done
