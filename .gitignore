@@ -1,0 +1,5 @@
+# local history written by the server (the public history lives in the `data` branch)
+data/
+.idea/
+*.iml
+out/

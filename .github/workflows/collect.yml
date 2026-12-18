@@ -1,0 +1,50 @@
+name: Collect castle data
+
+# GGG refreshes the endgame-castles API about every 5 minutes, so we check on the same cadence.
+# Each new snapshot is compared with the previous one; changes are appended to the `data` branch.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check out data branch
+        uses: actions/checkout@v5
+        with:
+          ref: data
+          path: data-branch
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Fetch GGG API and record changes
+        id: collect
+        run: |
+          out=$(java src/CastleServer.java --collect data-branch)
+          echo "$out"
+          echo "result=$(echo "$out" | tail -n1)" >> "$GITHUB_OUTPUT"
+
+      - name: Commit new data
+        if: steps.collect.outputs.result == 'CHANGED'
+        working-directory: data-branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "data: $(jq -r '.upstream.meta.last_update' latest.json)"
+          git push -q

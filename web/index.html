@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conquerors of Wraeclast · Castles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header class="hero">
+  <div class="hero-side left">
+    <span class="live"><i></i><span data-i18n="live">Live</span></span>
+    <span class="muted small" id="lastUpdate"></span>
+  </div>
+  <div class="hero-title">
+    <div class="ornament"><span></span><b>✦</b><span></span></div>
+    <h1>Conquerors of Wraeclast</h1>
+    <p data-i18n="subtitle">War for the castles of the Atlas</p>
+  </div>
+  <div class="hero-side right">
+    <button id="refreshBtn" class="icon-btn" data-i18n-title="refresh" title="Refresh">⟳</button>
+    <button id="langBtn" class="lang-btn">EN</button>
+  </div>
+</header>
+
+<div id="errorBar" class="error hidden"></div>
+
+<section class="standings">
+  <div id="banners" class="banners"></div>
+  <div class="control">
+    <div class="control-label"><span data-i18n="atlas_control">Control of the Atlas</span><span class="muted" id="totalCastles"></span></div>
+    <div id="shareBar" class="sharebar" role="img"></div>
+  </div>
+</section>
+
+<main class="war">
+  <section class="map-card">
+    <div class="map-toolbar">
+      <div id="factionChips" class="pills"></div>
+      <div class="search"><span>⌕</span><input id="search" type="search" data-i18n-ph="search_ph" placeholder="Account or castle #"></div>
+      <div class="seg" id="viewMode">
+        <button data-mode="all" class="on" data-i18n="mode_all">All</button>
+        <button data-mode="front" data-i18n="mode_front">Frontline</button>
+        <button data-mode="recent" data-i18n="mode_recent">Taken in 24h</button>
+      </div>
+      <details class="settings">
+        <summary data-i18n-title="settings" title="Settings">⚙</summary>
+        <div class="settings-menu">
+          <label><span data-i18n="size_by">Castle size</span>
+            <select id="sizeBy">
+              <option value="commanders" data-i18n="by_commanders">by commanders</option>
+              <option value="strength" data-i18n="by_strength">by strength</option>
+              <option value="uniform" data-i18n="by_none">equal</option>
+            </select></label>
+          <label class="check"><input type="checkbox" id="showIdx"> <span data-i18n="show_idx">Show castle numbers</span></label>
+          <label class="check"><input type="checkbox" id="showTerr" checked> <span data-i18n="show_terr">Show territories</span></label>
+          <label class="check"><input type="checkbox" id="flipY"> <span data-i18n="flip_y">Flip map vertically</span></label>
+        </div>
+      </details>
+    </div>
+    <div class="map-wrap">
+      <svg id="map" aria-label="Atlas map"></svg>
+      <div class="map-legend" id="mapLegend"></div>
+      <div class="zoom">
+        <button data-zoom="in">+</button><button data-zoom="out">−</button><button data-zoom="reset" data-i18n-title="reset_view" title="Reset">⤢</button>
+      </div>
+      <div class="map-hint muted small" data-i18n="map_hint">Scroll to zoom · drag to move · click a castle</div>
+    </div>
+  </section>
+
+  <aside class="side" id="side"></aside>
+</main>
+
+<section class="lower">
+  <nav class="tabs" id="tabs">
+    <button data-tab="table" class="on" data-i18n="tab_table">All castles</button>
+    <button data-tab="chronicle" data-i18n="tab_chronicle">Chronicle</button>
+    <button data-tab="timeline" data-i18n="tab_timeline">Balance of power</button>
+    <button data-tab="accounts" data-i18n="tab_accounts">Warlords</button>
+  </nav>
+  <div class="tab" id="tab-table"></div>
+  <div class="tab hidden" id="tab-chronicle"></div>
+  <div class="tab hidden" id="tab-timeline"></div>
+  <div class="tab hidden" id="tab-accounts"></div>
+</section>
+
+<footer>
+  <span data-i18n="footer">Data: GGG endgame-castles API.</span>
+  <span id="fetchInfo"></span>
+</footer>
+
+<div id="tooltip" class="tooltip hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
