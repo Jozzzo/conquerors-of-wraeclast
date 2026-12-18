@@ -262,3 +262,96 @@ footer { display: flex; justify-content: space-between; gap: 16px; padding: 4px 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 5px; border: 2px solid var(--surface); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* ================================================================ faction choice & war room */
+body.locked { overflow: hidden; }
+.me-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 50%, var(--line));
+  color: var(--text); font-size: 13px; font-weight: 600; }
+.me-btn small { color: var(--muted); font-weight: 400; font-size: 11px; }
+.me-btn:hover { border-color: var(--c); }
+.banner .you { margin-left: auto; font: 700 11px var(--sans); letter-spacing: 1.5px; text-transform: uppercase; color: #0d0c0b;
+  background: var(--c); border-radius: 999px; padding: 1px 10px; }
+
+.onboard { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: 30px;
+  background: radial-gradient(ellipse at 50% 30%, #2a1f12f2, #0b0a09fa 70%); backdrop-filter: blur(6px); animation: fadein .3s; }
+@keyframes fadein { from { opacity: 0; } }
+.onboard-inner { max-width: 1100px; width: 100%; text-align: center; }
+.onboard h2 { margin: 8px 0 6px; font: 700 40px var(--display); letter-spacing: 4px; text-transform: uppercase;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold) 60%, #9c7a3c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.onboard-sub { color: var(--muted); max-width: 620px; margin: 0 auto 30px; }
+.pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 900px) { .pick-grid { grid-template-columns: 1fr; } }
+.pick { position: relative; overflow: hidden; min-height: 360px; border-radius: 18px; padding: 0; text-align: left; display: flex;
+  flex-direction: column; justify-content: flex-end; border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 22%, #15120f) 0%, #120f0d 70%); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.pick:hover { transform: translateY(-6px); border-color: var(--c); box-shadow: 0 20px 60px color-mix(in srgb, var(--c) 30%, transparent); }
+.pick.current { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.pick-art { position: absolute; inset: 0; background: var(--art, none) center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 85%); mask-image: linear-gradient(180deg, #000 30%, transparent 85%); opacity: .75; }
+.pick::before { content: ""; position: absolute; left: 50%; top: 32%; width: 220px; height: 220px; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%); }
+.pick-body { position: relative; padding: 22px 24px 24px; display: grid; gap: 8px; }
+.pick-name { font: 700 30px var(--display); letter-spacing: 2px; }
+.pick-stats { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.pick-stats b { color: var(--text); font-size: 16px; }
+.pick-cta { margin-top: 8px; text-align: center; padding: 10px; border-radius: 10px; font-weight: 600; letter-spacing: .5px;
+  background: color-mix(in srgb, var(--c) 85%, #000); color: #fff; transition: background .2s; }
+.pick:hover .pick-cta { background: var(--c); }
+.pick-foot { margin-top: 24px; display: flex; justify-content: center; gap: 24px; }
+.link { background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--gold); }
+
+.warroom { margin: 14px 32px 0; border-radius: var(--r); overflow: hidden; border: 1px solid color-mix(in srgb, var(--c) 40%, var(--line));
+  background: var(--surface); }
+.wr-head { position: relative; display: flex; align-items: center; gap: 22px; padding: 22px 26px; overflow: hidden;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 22%, var(--surface)) 0%, var(--surface) 60%); }
+.wr-head::before { content: ""; position: absolute; inset: 0; background: var(--art, none) right center / cover no-repeat; opacity: .3;
+  -webkit-mask-image: linear-gradient(90deg, transparent 40%, #000); mask-image: linear-gradient(90deg, transparent 40%, #000); pointer-events: none; }
+.wr-head > * { position: relative; }
+.wr-head.danger { background: linear-gradient(100deg, #5a161a 0%, #2a1012 45%, var(--surface) 80%); }
+.wr-head.attack { background: linear-gradient(100deg, #4a3714 0%, #261d0e 45%, var(--surface) 80%); }
+.wr-icon { width: 64px; height: 64px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 30px;
+  background: #0006; border: 2px solid var(--c); color: var(--c); }
+.danger .wr-icon { border-color: var(--attack); color: #ffb4ad; animation: alarm 1.2s ease-in-out infinite; }
+.attack .wr-icon { border-color: var(--gold); color: var(--gold-2); }
+@keyframes alarm { 50% { box-shadow: 0 0 0 10px #ff5a4f00, 0 0 30px #ff5a4f88; } 0%, 100% { box-shadow: 0 0 0 0 #ff5a4f66; } }
+.wr-kicker { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; flex-wrap: wrap; }
+.wr-kicker .up, .wr-away .up { color: #7fdc9a; font-style: normal; }
+.wr-kicker .down, .wr-away .down { color: #ff8d84; font-style: normal; }
+.wr-title h2 { margin: 2px 0; font: 700 30px var(--display); letter-spacing: 2px; }
+.danger .wr-title h2 { color: #ffd2cc; text-shadow: 0 0 24px #ff5a4f66; }
+.attack .wr-title h2 { color: var(--gold-2); }
+.wr-title p { margin: 0; color: var(--muted); }
+.wr-away { margin-left: auto; text-align: right; display: grid; gap: 2px; padding-left: 20px; border-left: 1px solid #ffffff14; }
+.wr-away span { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+.wr-away b { font-size: 18px; }
+.wr-away small { color: var(--faint); }
+.wr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line-soft); }
+@media (max-width: 1150px) { .wr-grid { grid-template-columns: repeat(2, 1fr); } .wr-head { flex-wrap: wrap; } .wr-away { margin-left: 0; text-align: left; border: 0; padding: 0; } }
+.wr-card { background: var(--surface); padding: 16px 16px 18px; min-width: 0; }
+.wr-card h3 { margin: 0 0 2px; font: 700 13px var(--display); letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold);
+  display: flex; align-items: center; gap: 8px; }
+.wr-card .count { font: 700 11px var(--sans); background: var(--surface-3); color: var(--text); border-radius: 999px; padding: 0 8px; }
+.wr-card.hot h3 .count { background: var(--attack); color: #fff; }
+.wr-card .hint { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+.wr-card .feed li { padding: 7px 10px 7px 0; }
+.wr-card .feed .r span { display: block; }
+.wr-card .fl { display: block; font-size: 11px; }
+.wr-card .fl.attack { color: #ffb4ad; }
+.wr-card .fl.blood { color: #ff8c9b; }
+.empty { color: var(--faint); font-size: 13px; margin: 6px 0 0; }
+.empty.ok { color: #7fdc9a; }
+
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: grid; gap: 10px; width: 320px; }
+.toast { display: grid; gap: 2px; padding: 12px 16px; border-radius: 12px; cursor: pointer; background: #17130fee; backdrop-filter: blur(8px);
+  border: 1px solid var(--line); border-left: 4px solid var(--c); box-shadow: 0 10px 30px #000a; animation: slidein .35s ease-out; transition: opacity .5s, transform .5s; }
+.toast.loss { border-left-color: var(--attack); }
+.toast.gain { border-left-color: #7fdc9a; }
+.toast span { color: var(--muted); font-size: 12px; }
+.toast.out { opacity: 0; transform: translateX(30px); }
+@keyframes slidein { from { opacity: 0; transform: translateX(40px); } }
+.disclaimer { width: 100%; }
+.pick-crest { position: absolute; left: 50%; top: 32%; width: 110px; height: 110px; transform: translate(-50%, -50%);
+  fill: var(--c); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 70%, transparent)); transition: transform .3s; }
+.pick:hover .pick-crest { transform: translate(-50%, -54%) scale(1.06); }

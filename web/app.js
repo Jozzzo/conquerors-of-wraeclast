@@ -189,6 +189,7 @@ async function loadAll(force) {
     showError(st.error ? t('error_upstream', st.error) : '');
     const changed = force || !S.castles.length || st.upstream.meta?.last_update !== S.meta.last_update;
     if (changed) {
+      const prevByIdx = S.byIdx;
       S.meta = st.upstream.meta || {};
       S.castles = (st.upstream.data || []).slice().sort((a, b) => a.index - b.index);
       S.byIdx = new Map(S.castles.map((c) => [c.index, c]));
@@ -198,6 +199,7 @@ async function loadAll(force) {
       ]);
       S.events = ev; S.timeline = tl;
       renderAll();
+      if (typeof announceChanges === 'function') announceChanges(prevByIdx);
     } else renderStatus();
   } catch (e) {
     showError(t('error_server', e.message));
@@ -210,6 +212,7 @@ function showError(msg) { const el = $('#errorBar'); el.textContent = msg; el.cl
 function renderAll() {
   applyLang();
   renderStatus();
+  if (typeof renderWarRoom === 'function') { renderMe(); renderWarRoom(); renderOnboarding(); }
   renderStandings();
   renderToolbar();
   renderMap();
@@ -249,7 +252,7 @@ function renderStandings() {
   const stats = factionStats();
   $('#banners').innerHTML = stats.map((s, i) => `
     <div class="banner ${S.filters.factions.has(s.f) ? '' : 'off'}" style="--c:${fColor(s.f)};--art:${fArt(s.f)}" data-f="${s.f}">
-      <div class="rank">${ROMAN[i]}${i === 0 ? `<span class="crown">♛ ${t('leader')}</span>` : ''}</div>
+      <div class="rank">${ROMAN[i]}${i === 0 ? `<span class="crown">♛ ${t('leader')}</span>` : ''}${typeof myFaction === 'function' && myFaction() === s.f ? `<span class="you">${t('you')}</span>` : ''}</div>
       <h2>${esc(s.f)}</h2>
       <div class="big"><b>${s.castles}</b><span>${plural(s.castles, t('castles_n'))}</span><em>${fmtPct(s.share)}</em></div>
       <div class="facts">
@@ -815,8 +818,10 @@ function setup() {
   addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (S.tab !== 'table') renderTab(); }, 200); });
 
   applyLang();
+  if (typeof renderOnboarding === 'function') { renderMe(); renderOnboarding(); }
   loadAll(false);
   setInterval(() => { if (Date.now() >= S.nextCheck) loadAll(false); else renderStatus(); }, 1000);
 }
 
-setup();
+// start once every script (incl. warroom.js) has run
+addEventListener('DOMContentLoaded', setup);
