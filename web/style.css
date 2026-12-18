@@ -355,3 +355,50 @@ body.locked { overflow: hidden; }
 .pick-crest { position: absolute; left: 50%; top: 32%; width: 110px; height: 110px; transform: translate(-50%, -50%);
   fill: var(--c); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 70%, transparent)); transition: transform .3s; }
 .pick:hover .pick-crest { transform: translate(-50%, -54%) scale(1.06); }
+
+/* ================================================================ icons, crests, resource-bar banners */
+.ic { width: 1em; height: 1em; flex: none; vertical-align: -0.14em; }
+.crest { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: none; color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, #0d0c0b); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
+.crest .ic { width: 64%; height: 64%; stroke-width: 2.2; }
+.crest-ring { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; flex: none; cursor: help;
+  background: conic-gradient(var(--c) var(--p), #ffffff14 0); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 30%, transparent); }
+.crest-core { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; color: var(--c);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 30%, #15120f), #0d0c0b 75%); }
+.crest-core .ic { width: 28px; height: 28px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 60%, transparent)); }
+
+.banner { padding: 16px 18px; }
+.b-top { display: flex; align-items: center; gap: 14px; }
+.b-name { min-width: 0; }
+.b-rank { display: flex; align-items: center; gap: 8px; font: 700 12px var(--display); letter-spacing: 2px; color: var(--c); }
+.b-rank .ic { width: 15px; height: 15px; color: var(--gold); cursor: help; }
+.b-name h2 { margin: 2px 0 0; font: 700 22px var(--display); letter-spacing: 1.5px; }
+.b-count { margin-left: auto; text-align: right; cursor: help; }
+.b-count b { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font: 700 40px/1 var(--display); }
+.b-count b .ic { width: 22px; height: 22px; color: var(--c); }
+.b-count em { font-style: normal; color: var(--muted); font-size: 12px; letter-spacing: 1px; }
+.b-res { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
+.b-res span { display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; cursor: help;
+  background: #00000033; border: 1px solid #ffffff0d; font-weight: 600; font-variant-numeric: tabular-nums; }
+.b-res .ic { width: 16px; height: 16px; color: var(--c); }
+.banner .you { margin-left: 0; }
+
+.side h3, .wr-card h3, .chart-block h4 { display: flex; align-items: center; gap: 8px; }
+.side h3 .ic, .wr-card h3 .ic { width: 16px; height: 16px; }
+.stat span { display: flex; align-items: center; gap: 6px; }
+.stat span .ic { width: 13px; height: 13px; color: var(--c, var(--gold)); }
+.castle-card .kicker .crest { width: 18px; height: 18px; }
+.tabs button { display: inline-flex; align-items: center; gap: 8px; }
+.tabs button .ic { width: 15px; height: 15px; }
+.wr-icon .ic { width: 30px; height: 30px; }
+.me-btn .crest { width: 20px; height: 20px; }
+.me-btn .ic { width: 15px; height: 15px; }
+.pill .crest { width: 18px; height: 18px; }
+.pill.off .crest { filter: grayscale(1); }
+.map-legend .crest { width: 16px; height: 16px; }
+.pick-crest { position: absolute; left: 50%; top: 32%; width: 110px; height: 110px; transform: translate(-50%, -50%); color: var(--c);
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 70%, transparent)); transition: transform .3s; }
+.pick-crest .ic { width: 100%; height: 100%; stroke-width: 1.4; }
+
+#map .fac-label { font-family: var(--display); font-weight: 700; letter-spacing: .32em; text-anchor: middle; dominant-baseline: central;
+  paint-order: stroke; stroke: #0d0c0b; stroke-opacity: .85; stroke-linejoin: round; pointer-events: none; user-select: none; }

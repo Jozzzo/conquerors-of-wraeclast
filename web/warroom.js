@@ -88,7 +88,7 @@ function renderOnboarding() {
       const s = stats[f] || { castles: 0, share: 0, players: 0, commanders: 0 };
       return `<button class="pick ${S.me === f ? 'current' : ''}" data-pick="${f}" style="--c:${fColor(f)};--art:${fArt(f)}">
         <span class="pick-art"></span>
-        <svg class="pick-crest" viewBox="-11 -11 22 22" aria-hidden="true"><path d="${TOWER}"/></svg>
+        <span class="pick-crest">${icon(FACTIONS[f].crest)}</span>
         <span class="pick-body">
           <span class="pick-name">${esc(f)}</span>
           <span class="pick-stats"><b>${s.castles}</b> ${plural(s.castles, t('castles_n'))} · ${fmtPct(s.share)}<br>
@@ -108,7 +108,7 @@ function renderMe() {
   const b = $('#meBtn');
   const f = myFaction();
   b.style.setProperty('--c', f ? fColor(f) : 'var(--gold)');
-  b.innerHTML = f ? `${dot(f)}<span>${t('me_for', esc(f))}</span><small>${t('me_change')}</small>` : `<span>⚑ ${t('me_none')}</span>`;
+  b.innerHTML = f ? `${crest(f)}<span>${t('me_for', esc(f))}</span><small>${t('me_change')}</small>` : `${icon('flag')}<span>${t('me_none')}</span>`;
   document.documentElement.style.setProperty('--me', f ? fColor(f) : 'var(--gold)');
   document.body.classList.toggle('has-side', !!f);
 }
@@ -165,9 +165,9 @@ function renderWarRoom() {
   const delta = factionDelta24h(f);
   const state = w.attacked.length ? 'danger' : w.offense.length ? 'attack' : 'calm';
   const head = {
-    danger: [t('st_danger'), t('st_danger_sub', w.attacked.length), '⚔'],
-    attack: [t('st_attack'), t('st_attack_sub', w.offense.length), '⚑'],
-    calm: [t('st_calm'), t('st_calm_sub'), '☗'],
+    danger: [t('st_danger'), t('st_danger_sub', w.attacked.length), icon('flame')],
+    attack: [t('st_attack'), t('st_attack_sub', w.offense.length), icon('swords')],
+    calm: [t('st_calm'), t('st_calm_sub'), icon(FACTIONS[f].crest)],
   }[state];
   document.title = state === 'danger' ? `⚔ ${t('title_alert')} (${w.attacked.length}) · ${BASE_TITLE}` : BASE_TITLE;
   const away = awaySummary(f);
@@ -179,7 +179,7 @@ function renderWarRoom() {
     <div class="wr-head ${state}">
       <div class="wr-icon">${head[2]}</div>
       <div class="wr-title">
-        <div class="wr-kicker">${dot(f)}${esc(f)} · ${t('rank_line', ROMAN[rank - 1] || rank, w.mine.length, plural(w.mine.length, t('castles_n')))}${deltaHtml}</div>
+        <div class="wr-kicker">${crest(f)}${esc(f)} · ${t('rank_line', ROMAN[rank - 1] || rank, w.mine.length, plural(w.mine.length, t('castles_n')))}${deltaHtml}</div>
         <h2>${head[0]}</h2>
         <p>${head[1]}</p>
       </div>
@@ -205,7 +205,7 @@ function renderWarRoom() {
 
 function wrCard(key, count, body, cls = '') {
   return `<section class="wr-card ${cls}">
-    <h3>${t(key)}${count ? `<span class="count">${count}</span>` : ''}</h3>
+    <h3>${icon({ c_attacked: 'flame', c_offense: 'swords', c_targets: 'target', c_threats: 'alert' }[key])}${t(key)}${count ? `<span class="count">${count}</span>` : ''}</h3>
     <p class="hint">${t(key + '_hint')}</p>
     <ul class="feed">${body}</ul>
   </section>`;

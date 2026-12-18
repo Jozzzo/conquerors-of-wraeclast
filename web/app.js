@@ -2,9 +2,9 @@
 
 // ------------------------------------------------------------------ constants
 const FACTIONS = {
-  Ezomyte:  { color: '#4a90e2' },
-  Maraketh: { color: '#c98a1e' },
-  Karui:    { color: '#2fae7f' },
+  Ezomyte:  { color: '#4a90e2', crest: 'keep' },
+  Maraketh: { color: '#c98a1e', crest: 'sun' },
+  Karui:    { color: '#2fae7f', crest: 'wave' },
 };
 const FACTION_ORDER = ['Ezomyte', 'Maraketh', 'Karui'];
 // Faction artwork: drop images into web/img/factions/ (ezomyte.jpg, maraketh.jpg, karui.jpg). Missing files simply show nothing.
@@ -34,7 +34,7 @@ const I18N = {
     map_hint: 'Scroll to zoom · drag to move · click a castle',
     tab_table: 'All castles', tab_chronicle: 'Chronicle', tab_timeline: 'Balance of power', tab_accounts: 'Warlords',
     footer: 'Data: GGG endgame-castles API · updates every few minutes',
-    castles_n: ['castle', 'castles', 'castles'], cmd_n: ['commander', 'commanders', 'commanders'], of_atlas: 'of the Atlas', leader: 'Leading',
+    of_atlas_share: 'Share of the Atlas', castles_n: ['castle', 'castles', 'castles'], cmd_n: ['commander', 'commanders', 'commanders'], of_atlas: 'of the Atlas', leader: 'Leading',
     commanders: 'Commanders', strength: 'Strength', avg_strength: 'Avg strength', frontline: 'On the front', players: 'Players',
     frontline_edge: 'Front line', alliance_edge: 'Own territory', under_attack: 'Under attack', blood_moon: 'Blood moon',
     updated: 'updated {0}', checked: 'server checked GGG {0}',
@@ -67,7 +67,7 @@ const I18N = {
     map_hint: 'Колёсико — масштаб · перетаскивание — сдвиг · клик — замок',
     tab_table: 'Все замки', tab_chronicle: 'Хроника', tab_timeline: 'Баланс сил', tab_accounts: 'Полководцы',
     footer: 'Данные: GGG endgame-castles API · обновляются раз в несколько минут',
-    castles_n: ['замок', 'замка', 'замков'], cmd_n: ['командир', 'командира', 'командиров'], of_atlas: 'Атласа', leader: 'Лидер',
+    of_atlas_share: 'Доля Атласа', castles_n: ['замок', 'замка', 'замков'], cmd_n: ['командир', 'командира', 'командиров'], of_atlas: 'Атласа', leader: 'Лидер',
     commanders: 'Командиры', strength: 'Сила', avg_strength: 'Ср. сила', frontline: 'На фронте', players: 'Игроки',
     frontline_edge: 'Линия фронта', alliance_edge: 'Своя территория', under_attack: 'Под атакой', blood_moon: 'Кровавая луна',
     updated: 'обновлено {0}', checked: 'сервер проверил GGG {0}',
@@ -112,6 +112,35 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const t = (k, ...a) => { let s = I18N[S.lang][k] ?? I18N.en[k] ?? k; a.forEach((v, i) => { s = s.replace('{' + i + '}', v); }); return s; };
 const fColor = (f) => (FACTIONS[f] || {}).color || UNKNOWN_COLOR;
 const fmtNum = (n) => Number(n ?? 0).toLocaleString(S.lang);
+// ------------------------------------------------------------------ icons (24×24 stroke set) and faction crests
+const IC = {
+  castle: '<path d="M4 21V10h2V6h2.5v2.5h2V6h3v2.5h2V6H18v4h2v11h-6v-4.5a2 2 0 0 0-4 0V21z"/>',
+  shield: '<path d="M12 3l7 2.5v5.5c0 4.4-3 8.2-7 9.5-4-1.3-7-5.1-7-9.5V5.5z"/>',
+  bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  swords: '<path d="M4 4l9.5 9.5M20 4l-9.5 9.5M7 17l-3 3M17 17l3 3M5.5 13.5l5 5M18.5 13.5l-5 5"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.8a3.2 3.2 0 0 1 0 6.4M17.5 14.3c2 .8 3.5 3 3.5 5.7"/>',
+  crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.6 3-5.6 3.8-9.3 1.9 1.3 3 3.2 3 5.1 1-.7 1.7-1.8 1.9-3 2 1.8 4.3 4.3 4.3 7.2 0 3.6-2.6 6.2-6.5 6.2z"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+  alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+  flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
+  scroll: '<path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7M7 4a2 2 0 0 0-2 2v1h4V6a2 2 0 0 0-2-2zM10 9h6M10 13h6M10 17h3"/>',
+  chart: '<path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-6"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  // crests, themed after each faction's stronghold: river keep, desert, island
+  keep: '<path d="M4 21V10h2V6h2.5v2.5h2V6h3v2.5h2V6H18v4h2v11h-6v-4.5a2 2 0 0 0-4 0V21z"/><path d="M2 21h20"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  wave: '<path d="M2.5 8.5c1.6 0 2.4-2 4-2s2.4 2 4 2 2.4-2 4-2 2.4 2 4 2 2-1 3-1.5M2.5 13.5c1.6 0 2.4-2 4-2s2.4 2 4 2 2.4-2 4-2 2.4 2 4 2 2-1 3-1.5M2.5 18.5c1.6 0 2.4-2 4-2s2.4 2 4 2 2.4-2 4-2 2.4 2 4 2 2-1 3-1.5"/>',
+};
+const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
+const crest = (f) => `<span class="crest" style="--c:${fColor(f)}" data-tip="${esc(f)}">${icon((FACTIONS[f] || {}).crest || 'castle')}</span>`;
+const crestRing = (f, share) => `<span class="crest-ring" style="--c:${fColor(f)};--p:${(share * 100).toFixed(1)}%"><span class="crest-core">${icon((FACTIONS[f] || {}).crest || 'castle')}</span></span>`;
+const fmtCompact = (n) => new Intl.NumberFormat(S.lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
+const tipAttr = (s) => `data-tip="${esc(s)}"`;
+
 const fmtPct = (x) => Math.round(x * 100) + '%';
 const fmtStr = (x) => (x == null ? '–' : Math.round(x * 100) + '%');
 const dot = (f) => `<span class="dot" style="--c:${fColor(f)}"></span>`;
@@ -252,14 +281,21 @@ function renderStandings() {
   const stats = factionStats();
   $('#banners').innerHTML = stats.map((s, i) => `
     <div class="banner ${S.filters.factions.has(s.f) ? '' : 'off'}" style="--c:${fColor(s.f)};--art:${fArt(s.f)}" data-f="${s.f}">
-      <div class="rank">${ROMAN[i]}${i === 0 ? `<span class="crown">♛ ${t('leader')}</span>` : ''}${typeof myFaction === 'function' && myFaction() === s.f ? `<span class="you">${t('you')}</span>` : ''}</div>
-      <h2>${esc(s.f)}</h2>
-      <div class="big"><b>${s.castles}</b><span>${plural(s.castles, t('castles_n'))}</span><em>${fmtPct(s.share)}</em></div>
-      <div class="facts">
-        <div><b>${fmtNum(s.commanders)}</b><span>${t('commanders')}</span></div>
-        <div><b>${fmtStr(s.strength)}</b><span>${t('avg_strength')}</span></div>
-        <div><b>${s.front}</b><span>${t('frontline')}</span></div>
-        <div><b>${s.players}</b><span>${t('players')}</span></div>
+      <div class="b-top">
+        <span ${tipAttr(`${t('of_atlas_share')}: ${fmtPct(s.share)}`)}>${crestRing(s.f, s.share)}</span>
+        <div class="b-name">
+          <div class="b-rank">${ROMAN[i]}${i === 0 ? `<span ${tipAttr(t('leader'))}>${icon('crown')}</span>` : ''}${typeof myFaction === 'function' && myFaction() === s.f ? `<span class="you">${t('you')}</span>` : ''}</div>
+          <h2>${esc(s.f)}</h2>
+        </div>
+        <div class="b-count" ${tipAttr(`${s.castles} ${plural(s.castles, t('castles_n'))} · ${fmtPct(s.share)} ${t('of_atlas')}`)}>
+          <b>${s.castles}${icon('castle')}</b><em>${fmtPct(s.share)}</em>
+        </div>
+      </div>
+      <div class="b-res">
+        <span ${tipAttr(`${t('garrison')}: ${fmtNum(s.commanders)}`)}>${icon('shield')}<b>${fmtCompact(s.commanders)}</b></span>
+        <span ${tipAttr(`${t('avg_strength')}: ${fmtStr(s.strength)}`)}>${icon('bolt')}<b>${fmtStr(s.strength)}</b></span>
+        <span ${tipAttr(`${t('frontline')}: ${s.front}`)}>${icon('swords')}<b>${s.front}</b></span>
+        <span ${tipAttr(`${t('players')}: ${s.players}`)}>${icon('users')}<b>${s.players}</b></span>
       </div>
     </div>`).join('');
   $('#shareBar').innerHTML = stats.filter((s) => s.castles).map((s) =>
@@ -270,7 +306,7 @@ function renderStandings() {
 
 function renderToolbar() {
   $('#factionChips').innerHTML = FACTION_ORDER.map((f) =>
-    `<button class="pill ${S.filters.factions.has(f) ? '' : 'off'}" style="--c:${fColor(f)}" data-f="${f}">${dot(f)}${f}</button>`).join('');
+    `<button class="pill ${S.filters.factions.has(f) ? '' : 'off'}" style="--c:${fColor(f)}" data-f="${f}">${crest(f)}${f}</button>`).join('');
   document.querySelectorAll('#viewMode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === S.filters.mode));
 }
 
@@ -340,11 +376,11 @@ function renderMap() {
       ${S.showIdx || c.index === S.selected ? `<text class="idx" y="${r + 13}">${c.index}</text>` : ''}
     </g>`;
   }
-  svg.innerHTML = `${terr}<g>${edges}</g><g>${nodes}</g>`;
+  svg.innerHTML = `${terr}<g>${edges}</g>${S.showTerr ? S.terrLabels : ''}<g>${nodes}</g>`;
 
   const anyFlag = (k) => S.castles.some((c) => flagInfo(c.flags).some((f) => f.kind === k));
   $('#mapLegend').innerHTML =
-    FACTION_ORDER.map((f) => `<span>${dot(f)}${f}</span>`).join('') +
+    FACTION_ORDER.map((f) => `<span>${crest(f)}${f}</span>`).join('') +
     `<span><svg width="24" height="4"><line x1="1" y1="2" x2="23" y2="2" stroke="#e9dcc0" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/></svg>${t('frontline_edge')}</span>` +
     (anyFlag('attack') ? `<span style="color:#ffb4ad">⚔ ${t('under_attack')}</span>` : '') +
     (anyFlag('blood') ? `<span style="color:#ff8c9b">☾ ${t('blood_moon')}</span>` : '');
@@ -429,8 +465,57 @@ function territoryLayer(pos, visible, maxC) {
     out += `<path d="${selFill}" fill="#fff" fill-opacity=".07"/>
       <g clip-path="url(#clip-sel)" fill="none"><path d="${selBorder}" stroke="#f3dca3" stroke-width="5" stroke-linecap="round"/></g>`;
   }
+  S.terrLabels = regionLabels(tiles, visible);
   return out;
 }
+// Civ-style names: one label per connected piece of a faction's territory, laid along its long axis.
+function regionLabels(tiles, visible) {
+  const seen = new Set();
+  let out = '';
+  for (const start of tiles.values()) {
+    const k0 = start.q + ',' + start.r;
+    if (!start.owner || seen.has(k0)) continue;
+    const f = start.owner.faction, reg = [], stack = [start];
+    seen.add(k0);
+    while (stack.length) {
+      const h = stack.pop();
+      reg.push(h);
+      for (const [dq, dr] of HEX_DIRS) {
+        const k = (h.q + dq) + ',' + (h.r + dr), n = tiles.get(k);
+        if (n && n.owner && n.owner.faction === f && !seen.has(k)) { seen.add(k); stack.push(n); }
+      }
+    }
+    // skip single-castle slivers: name only territories that read as a realm
+    if (new Set(reg.map((h) => h.owner.index)).size < 2 && reg.length < 40) continue;
+    let mx = 0, my = 0;
+    for (const h of reg) { mx += h.x; my += h.y; }
+    mx /= reg.length; my /= reg.length;
+    let sxx = 0, syy = 0, sxy = 0;
+    for (const h of reg) { const dx = h.x - mx, dy = h.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    let deg = 0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI;
+    deg = Math.max(-24, Math.min(24, deg));               // readable tilt only
+    const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    // anchor on the region hex closest to the centroid (the centroid of a C-shape can fall outside it)
+    let anchor = reg[0], best = Infinity;
+    for (const h of reg) { const d = (h.x - mx) ** 2 + (h.y - my) ** 2; if (d < best) { best = d; anchor = h; } }
+    let lo = Infinity, hi = -Infinity, wlo = Infinity, whi = -Infinity;
+    for (const h of reg) {
+      const u = (h.x - anchor.x) * ca + (h.y - anchor.y) * sa, v = -(h.x - anchor.x) * sa + (h.y - anchor.y) * ca;
+      if (Math.abs(v) < HEX * 2) { lo = Math.min(lo, u); hi = Math.max(hi, u); }
+      wlo = Math.min(wlo, v); whi = Math.max(whi, v);
+    }
+    const name = f.toUpperCase();
+    const room = Math.min(-lo, hi) * 2 + HEX * 1.5;           // symmetric run around the anchor
+    const fs = Math.min(34, room / (name.length * 1.12), (whi - wlo) * 0.55);
+    if (fs < 10) continue;
+    const on = reg.some((h) => visible(h.owner));
+    out += `<text class="fac-label" x="${anchor.x.toFixed(1)}" y="${anchor.y.toFixed(1)}" font-size="${fs.toFixed(1)}"
+      stroke-width="${(fs * 0.16).toFixed(2)}" transform="rotate(${deg.toFixed(1)} ${anchor.x.toFixed(1)} ${anchor.y.toFixed(1)})"
+      style="fill:color-mix(in srgb, ${fColor(f)} 45%, #fff)" opacity="${on ? 0.78 : 0.2}">${name}</text>`;
+  }
+  return `<g class="fac-labels">${out}</g>`;
+}
+
 const tileOwnerAt = (x, y) => (S.tiles ? S.tiles.get(pixelToHex(x, y))?.owner : null) || null;
 
 function castleTooltip(c) {
@@ -540,11 +625,11 @@ function overview() {
       <div><div class="t">${t('castle')} #${c.index}</div><div class="s">${esc(c.faction)} · ${accName(c.account)}</div></div>
       <div class="r">${right}</div></li>`;
   return `<div class="side-scroll">
-    ${hot.length ? `<section><h3>${t('hot_title')}</h3><p class="hint">${t('hot_hint')}</p><ul class="feed">${hot.map((c) =>
+    ${hot.length ? `<section><h3>${icon('flame')}${t('hot_title')}</h3><p class="hint">${t('hot_hint')}</p><ul class="feed">${hot.map((c) =>
       row(c, flagInfo(c.flags).map((f) => `<b>${flagIcon(f.kind)} ${esc(f.label)}</b>`).join(''))).join('')}</ul></section>` : ''}
-    <section><h3>${t('recent_title')}</h3><p class="hint">${t('recent_hint')}</p>
+    <section><h3>${icon('flag')}${t('recent_title')}</h3><p class="hint">${t('recent_hint')}</p>
       <ul class="feed">${recent.map((c) => row(c, `<b>${fmtAgo(c.captured)}</b>${fmtDate(c.captured)}`)).join('')}</ul></section>
-    <section><h3>${t('strong_title')}</h3><p class="hint">${t('strong_hint')}</p>
+    <section><h3>${icon('shield')}${t('strong_title')}</h3><p class="hint">${t('strong_hint')}</p>
       <ul class="feed">${strong.map((c) => row(c, `<b>${fmtNum(c.commanders)}</b>${plural(c.commanders || 0, t('cmd_n'))}`)).join('')}</ul></section>
   </div>`;
 }
@@ -557,17 +642,17 @@ function castleCard(c) {
   return `<div class="castle-card" style="--c:${fColor(c.faction)};--art:${fArt(c.faction)}">
     <div class="head">
       <button class="close" data-close title="×">✕</button>
-      <div class="kicker">${dot(c.faction)}${esc(c.faction)}</div>
+      <div class="kicker">${crest(c.faction)}${esc(c.faction)}</div>
       <h2>${t('castle')} #${c.index}</h2>
       <div class="owner">${accName(c.account)} ${accTag(c.account)}</div>
       <div class="since">${t('captured_on', fmtDate(c.captured))} · ${fmtAgo(c.captured)}</div>
     </div>
     <div class="side-scroll">
       <div class="stats4">
-        <div class="stat"><span>${t('garrison')}</span><b>${fmtNum(c.commanders)}</b> <small>${plural(c.commanders || 0, t('cmd_n'))}</small></div>
-        <div class="stat"><span>${t('rel_strength')}</span><b>${fmtStr(c.relative_strength)}</b><div class="meter"><i style="width:${(c.relative_strength || 0) * 100}%"></i></div></div>
-        <div class="stat"><span>${t('held_for')}</span><b>${fmtDuration(heldMs(c))}</b></div>
-        <div class="stat"><span>${t('enemy_nb')}</span><b>${en.length}</b> <small>/ ${adj.length}</small></div>
+        <div class="stat"><span>${icon('shield')}${t('garrison')}</span><b>${fmtNum(c.commanders)}</b> <small>${plural(c.commanders || 0, t('cmd_n'))}</small></div>
+        <div class="stat"><span>${icon('bolt')}${t('rel_strength')}</span><b>${fmtStr(c.relative_strength)}</b><div class="meter"><i style="width:${(c.relative_strength || 0) * 100}%"></i></div></div>
+        <div class="stat"><span>${icon('clock')}${t('held_for')}</span><b>${fmtDuration(heldMs(c))}</b></div>
+        <div class="stat"><span>${icon('swords')}${t('enemy_nb')}</span><b>${en.length}</b> <small>/ ${adj.length}</small></div>
       </div>
       <section><h3>${t('flags')}</h3>
         ${flags.length ? flags.map((f) => `<span class="flag ${f.kind}" title="${esc(f.key)}">${flagIcon(f.kind)} ${esc(f.label)}</span>`).join('') : `<p class="hint">${t('no_flags')}</p>`}
@@ -814,6 +899,16 @@ function setup() {
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.selected != null) select(null); });
   setupMapInteraction();
+  // laconic UI: labels live in tooltips on anything with data-tip
+  document.querySelectorAll('[data-icon]').forEach((el) => { el.outerHTML = icon(el.dataset.icon); });
+  document.addEventListener('pointermove', (e) => {
+    const el = e.target.closest?.('[data-tip]');
+    if (el && !e.target.closest('#map')) showTip(`<div>${esc(el.dataset.tip)}</div>`, e);
+  });
+  document.addEventListener('pointerout', (e) => {
+    const el = e.target.closest?.('[data-tip]');
+    if (el && !el.contains(e.relatedTarget) && !e.target.closest('#map')) hideTip();
+  });
   let resizeT;
   addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (S.tab !== 'table') renderTab(); }, 200); });
 
