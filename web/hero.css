@@ -1,30 +1,36 @@
-/* Top of the page: the stone frieze with the title on its plaque, and the fire overlay. Loaded after frame.css.
+/* Top of the page: a low strip of the stone frieze, dimmed, with the title over it, and the fire overlay. Loaded after frame.css.
    Markup (index.html): <div class="hero-fire"> right before <header class="hero">, and <div class="hero-art">
    as the first child of .hero-title. The parallax and fade on scroll are in app.js (header parallax). */
 
-/* ---- Frieze: img/ui/hero.jpg (2000x750), full page width at its
-   own proportions (2.667 : 1) up to its real width, every edge fading into the page. The title block spans
-   the whole header row, so the art and the title are always centred on the page; the side controls lie over
-   its top corners. The plaque under the gate is centred at 82.7% of the picture's height. */
-.hero {
+/* ---- Frieze: img/ui/hero.jpg (2000x750), full page width at its own proportions (2.667 : 1) up to its real
+   width, every edge fading into the page. The header is only --head-h tall: the picture is pulled up so its lower
+   part (knights and lions) shows behind the title, and it is darkened so the title reads over it. The title block
+   spans the whole header row, so the art and the title are always centred on the page; the side controls lie
+   over its top corners. */
+:root {
   --hero-w: min(100vw, 2000px); --hero-h: calc(var(--hero-w) / 2.667);
+  --head-h: calc(min(10vw, 150px) + 120px);  /* header height: the title (it scales with the page) + room: 264px at 1440px */
+}
+.hero {
   grid-template-columns: 1fr auto 1fr; align-items: start; padding-top: 0;
   overflow-x: clip; /* the art is as wide as the window: no side scroll from it */
 }
-.hero-side { position: relative; z-index: 1; align-self: start; padding-top: 26px; white-space: nowrap; }
+.hero-side { position: relative; z-index: 4; /* above the fire */ align-self: start; padding-top: 26px; white-space: nowrap; }
 .hero-side.left { grid-column: 1; grid-row: 1; }
 .hero-side.right { grid-column: 3; grid-row: 1; }
 .hero-title {
   position: relative; grid-column: 1 / -1; grid-row: 1; box-sizing: border-box;
-  padding-top: calc(var(--hero-h) * 0.827);   /* the title block is centred on the plaque (see h1) */
-  min-height: calc(var(--hero-h) + 6px);      /* the next blocks start below the art */
+  display: flex; flex-direction: column; justify-content: center; /* title centred in the header strip */
+  padding-top: 6px; min-height: var(--head-h); /* 6px: equal space above the letters and below the subtitle down to the next title plate */
 }
 .hero-title > :not(.hero-art) { position: relative; }
 .hero-title .ornament { display: none; }
 .hero-art {
-  position: absolute; left: 50%; top: 0; pointer-events: none;
+  position: absolute; left: 50%; pointer-events: none;
+  top: calc(var(--head-h) - var(--hero-h) * 0.92); /* its bottom fade runs just past the header */
   transform: translate3d(-50%, var(--par, 0px), 0); /* --par: parallax, set in app.js */
   width: var(--hero-w); height: var(--hero-h);
+  filter: brightness(.42) saturate(.75);
   background: url("img/ui/hero.jpg") center / 100% 100% no-repeat;
   -webkit-mask-image:
     linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%),
@@ -41,7 +47,7 @@
    would paint over it, so the shadow is a filter. */
 .hero h1 {
   font-size: clamp(15px, 2.6vw, 38px); line-height: .95; letter-spacing: .03em; white-space: nowrap;
-  margin: -1.95em 0 4px; /* pulls the two-line block up so its middle sits on the plaque */
+  margin: 0 0 6px;
   text-shadow: none; filter: drop-shadow(0 2px 2px #000) drop-shadow(0 0 8px #000c);
 }
 .hero h1 .t1, .hero h1 .t2 { display: block; }
@@ -52,9 +58,12 @@
 /* ---- Fire and sparks (img/ui/hero-fire.jpg). Fire on black: screen blending
    drops the black, so only the glow is added. The picture is cut in half and each half pushed out towards its
    edge (--fire-shift of the page width) at --fire-scale of its size; the layer clips whatever goes past the page.
-   It fades into the dark page towards the bottom and lies over the frieze but under every card and panel. */
+   It is pulled up so it fades out at the bottom of the header (--fire-bottom), dimmed like the frieze, and lies
+   over the frieze but under every card and panel. */
 .hero-fire {
-  position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none;
+  position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none;
+  top: calc(var(--fire-bottom, var(--head-h)) - 100vw * 594 / 2000); /* the layer is as wide as the page */
+  filter: brightness(.6);
   --fire-shift: 8%; --fire-scale: .7;
   aspect-ratio: 2000 / 594; /* the picture's 2000 x 848 at --fire-scale */
   overflow: hidden;
@@ -71,12 +80,13 @@
 .hero-fire::after { right: calc(-1 * var(--fire-shift)); background-position: right top; }
 #errorBar, .warroom, .standings, .war, .lower, footer { position: relative; z-index: 3; }
 
-/* ---- Phones and narrow windows: the controls in their own row above the art, the title under the art */
+/* ---- Phones and narrow windows: the controls in their own row, the title strip below them */
 @media (max-width: 760px) {
   .hero { grid-template-columns: 1fr auto; row-gap: 10px; padding-left: 14px; padding-right: 14px; }
   .hero-side { padding-top: 14px; }
   .hero-side.right { grid-column: 2; gap: 8px; }
-  .hero-title { grid-row: 2; padding-top: calc(var(--hero-h) - 6px); min-height: 0; }
+  :root { --head-h: 124px; --fire-bottom: calc(var(--head-h) + 62px); } /* + the controls row */
+  .hero-title { grid-row: 2; padding-top: 0; padding-bottom: 8px; } /* equal space below the buttons and above the first plate */
   .hero h1 { font-size: clamp(13px, 4vw, 22px); margin-top: 0; }
   #lastUpdate { display: none; }
 }
