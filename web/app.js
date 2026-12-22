@@ -27,14 +27,14 @@ const TOWER = 'M-8 8V-4H-6V-8H-4V-6H-2V-8H2V-6H4V-8H6V-4H8V8H2V3A2 2 0 0 0-2 3V8
 
 const I18N = {
   en: {
-    live: 'Live', subtitle: 'War for the castles of the Atlas', refresh: 'Refresh now', atlas_control: 'Control of the Atlas',
+    live: 'Live', subtitle: 'War for the castles of the Atlas', refresh: 'Refresh now', atlas_control: 'Control of the Atlas', war_map: 'War Map', plate_side: 'Front News', plate_lower: 'Atlas Archive', plate_warroom: 'War Room',
     search_ph: 'Find account or castle #', mode_all: 'All', mode_front: 'Frontline', mode_recent: 'Taken in 24h',
     settings: 'Map settings', size_by: 'Castle size', by_commanders: 'by commanders', by_strength: 'by strength', by_none: 'equal',
     show_idx: 'Show castle numbers', show_terr: 'Show territories', flip_y: 'Flip map vertically', reset_view: 'Reset view',
     map_hint: 'Scroll to zoom · drag to move · click a castle',
     tab_table: 'All castles', tab_chronicle: 'Chronicle', tab_timeline: 'Balance of power', tab_accounts: 'Warlords',
     footer: 'Data: GGG endgame-castles API · updates every few minutes',
-    of_atlas_share: 'Share of the Atlas', castles_n: ['castle', 'castles', 'castles'], cmd_n: ['commander', 'commanders', 'commanders'], of_atlas: 'of the Atlas', leader: 'Leading',
+    of_atlas_share: 'Share of the Atlas', castles_n: ['castle', 'castles', 'castles'], cmd_n: ['commander', 'commanders', 'commanders'], of_atlas: 'of the Atlas', under_control: 'under control', leader: 'Leading',
     commanders: 'Commanders', strength: 'Strength', avg_strength: 'Avg strength', frontline: 'On the front', players: 'Players',
     frontline_edge: 'Front line', alliance_edge: 'Own territory', under_attack: 'Under attack', blood_moon: 'Blood moon',
     updated: 'updated {0}', checked: 'server checked GGG {0}',
@@ -60,14 +60,14 @@ const I18N = {
     d: 'd', h: 'h', m: 'm',
   },
   ru: {
-    live: 'Онлайн', subtitle: 'Война за замки Атласа', refresh: 'Обновить сейчас', atlas_control: 'Контроль Атласа',
+    live: 'Онлайн', subtitle: 'Война за замки Атласа', refresh: 'Обновить сейчас', atlas_control: 'Контроль Атласа', war_map: 'Карта войны', plate_side: 'Вести с фронта', plate_lower: 'Архив Атласа', plate_warroom: 'Штаб',
     search_ph: 'Найти аккаунт или № замка', mode_all: 'Все', mode_front: 'Линия фронта', mode_recent: 'Взяты за 24ч',
     settings: 'Настройки карты', size_by: 'Размер замка', by_commanders: 'по командирам', by_strength: 'по силе', by_none: 'одинаковый',
     show_idx: 'Показывать номера замков', show_terr: 'Показывать территории', flip_y: 'Отразить карту по вертикали', reset_view: 'Сбросить вид',
     map_hint: 'Колёсико — масштаб · перетаскивание — сдвиг · клик — замок',
     tab_table: 'Все замки', tab_chronicle: 'Хроника', tab_timeline: 'Баланс сил', tab_accounts: 'Полководцы',
     footer: 'Данные: GGG endgame-castles API · обновляются раз в несколько минут',
-    of_atlas_share: 'Доля Атласа', castles_n: ['замок', 'замка', 'замков'], cmd_n: ['командир', 'командира', 'командиров'], of_atlas: 'Атласа', leader: 'Лидер',
+    of_atlas_share: 'Доля Атласа', castles_n: ['замок', 'замка', 'замков'], cmd_n: ['командир', 'командира', 'командиров'], of_atlas: 'Атласа', under_control: 'под контролем', leader: 'Лидер',
     commanders: 'Командиры', strength: 'Сила', avg_strength: 'Ср. сила', frontline: 'На фронте', players: 'Игроки',
     frontline_edge: 'Линия фронта', alliance_edge: 'Своя территория', under_attack: 'Под атакой', blood_moon: 'Кровавая луна',
     updated: 'обновлено {0}', checked: 'сервер проверил GGG {0}',
@@ -137,6 +137,8 @@ const IC = {
 };
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
 const crest = (f) => `<span class="crest" style="--c:${fColor(f)}" data-tip="${esc(f)}">${icon((FACTIONS[f] || {}).crest || 'castle')}</span>`;
+// painted faction emblem (img/ui/emblems/); falls back to the line icon
+const emblem = (f) => FACTIONS[f] ? `<img class="emblem" src="img/ui/emblems/${String(f).toLowerCase()}.png" alt="">` : icon('castle');
 const crestRing = (f, share) => `<span class="crest-ring" style="--c:${fColor(f)};--p:${(share * 100).toFixed(1)}%"><span class="crest-core">${icon((FACTIONS[f] || {}).crest || 'castle')}</span></span>`;
 const fmtCompact = (n) => new Intl.NumberFormat(S.lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
 const tipAttr = (s) => `data-tip="${esc(s)}"`;
@@ -258,6 +260,8 @@ function applyLang() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  // shattered title plates on the frames (frame.css shows them with ::before { content: attr(data-plate) })
+  document.querySelectorAll('[data-i18n-plate]').forEach((el) => { el.dataset.plate = t(el.dataset.i18nPlate); });
 }
 
 function renderStatus() {
@@ -282,26 +286,29 @@ function factionStats() {
 function renderStandings() {
   const stats = factionStats();
   $('#banners').innerHTML = stats.map((s, i) => `
+    <div class="banner-wrap ${S.filters.factions.has(s.f) ? '' : 'off'}" style="--c:${fColor(s.f)}" data-f="${s.f}">
+    <span class="b-emblem" ${tipAttr(`${t('of_atlas_share')}: ${fmtPct(s.share)}`)}>${emblem(s.f)}</span>
     <div class="banner ${S.filters.factions.has(s.f) ? '' : 'off'}" style="--c:${fColor(s.f)};--art:${fArt(s.f)}" data-f="${s.f}">
+      <div class="b-plate">${esc(s.f)}</div>
       <div class="b-top">
-        <span ${tipAttr(`${t('of_atlas_share')}: ${fmtPct(s.share)}`)}>${crestRing(s.f, s.share)}</span>
         <div class="b-name">
           <div class="b-rank">${ROMAN[i]}${i === 0 ? `<span ${tipAttr(t('leader'))}>${icon('crown')}</span>` : ''}${typeof myFaction === 'function' && myFaction() === s.f ? `<span class="you">${t('you')}</span>` : ''}</div>
           <h2>${esc(s.f)}</h2>
-        </div>
-        <div class="b-count" ${tipAttr(`${s.castles} ${plural(s.castles, t('castles_n'))} · ${fmtPct(s.share)} ${t('of_atlas')}`)}>
-          <b>${s.castles}${icon('castle')}</b><em>${fmtPct(s.share)}</em>
+          <div class="b-count" ${tipAttr(`${s.castles} ${plural(s.castles, t('castles_n'))} · ${fmtPct(s.share)} ${t('of_atlas')}`)}>
+            <b>${s.castles}</b><span class="b-count-l">${plural(s.castles, t('castles_n'))} ${t('under_control')}<em>${fmtPct(s.share)} ${t('of_atlas')}</em></span>
+          </div>
         </div>
       </div>
       <div class="b-res">
-        <span ${tipAttr(`${t('garrison')}: ${fmtNum(s.commanders)}`)}>${icon('shield')}<b>${fmtCompact(s.commanders)}</b></span>
-        <span ${tipAttr(`${t('avg_strength')}: ${fmtStr(s.strength)}`)}>${icon('bolt')}<b>${fmtStr(s.strength)}</b></span>
-        <span ${tipAttr(`${t('frontline')}: ${s.front}`)}>${icon('swords')}<b>${s.front}</b></span>
-        <span ${tipAttr(`${t('players')}: ${s.players}`)}>${icon('users')}<b>${s.players}</b></span>
+        <span ${tipAttr(`${t('garrison')}: ${fmtNum(s.commanders)}`)}>${icon('shield')}<b>${fmtCompact(s.commanders)}</b><small>${t('garrison')}</small></span>
+        <span ${tipAttr(`${t('avg_strength')}: ${fmtStr(s.strength)}`)}>${icon('bolt')}<b>${fmtStr(s.strength)}</b><small>${t('avg_strength')}</small></span>
+        <span ${tipAttr(`${t('frontline')}: ${s.front}`)}>${icon('swords')}<b>${s.front}</b><small>${t('frontline')}</small></span>
+        <span ${tipAttr(`${t('players')}: ${s.players}`)}>${icon('users')}<b>${s.players}</b><small>${t('players')}</small></span>
       </div>
+    </div>
     </div>`).join('');
   $('#shareBar').innerHTML = stats.filter((s) => s.castles).map((s) =>
-    `<div style="--c:${fColor(s.f)};flex:${s.castles}" title="${esc(s.f)} · ${s.castles} · ${fmtPct(s.share)}"></div>`).join('');
+    `<div style="--c:${fColor(s.f)};flex:${s.castles}" title="${esc(s.f)} · ${s.castles} · ${fmtPct(s.share)}">${s.share >= 0.06 ? `<span class="share-pct">${fmtPct(s.share)}</span>` : ''}</div>`).join('');
   $('#shareBar').setAttribute('aria-label', stats.map((s) => `${s.f} ${s.castles}`).join(', '));
   $('#totalCastles').textContent = `${S.castles.length} ${plural(S.castles.length, t('castles_n'))}`;
 }
@@ -905,3 +912,24 @@ function setup() {
 
 // start once every script (incl. warroom.js) has run
 addEventListener('DOMContentLoaded', setup);
+
+// ------------------------------------------------------------------ header parallax
+// The fire (.hero-fire) and the castle frieze (.hero-art) move up slower than the page scrolls
+// (fire 60% of its speed, castle 70%) and fade out; the title stays with the page.
+(() => {
+  const fire = document.querySelector('.hero-fire');
+  const art = document.querySelector('.hero-art');
+  if ((!fire && !art) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const y = window.scrollY;
+    if (y > 1600) return; // the header is long gone
+    // both fade out over the first ~80% of the frieze height of scrolling
+    const fade = Math.max(0, 1 - y / ((art ? art.offsetHeight : 500) * 0.8));
+    if (fire) { fire.style.transform = `translate3d(0, ${y * 0.4}px, 0)`; fire.style.opacity = (0.85 * fade).toFixed(3); }
+    if (art) { art.style.setProperty('--par', `${y * 0.3}px`); art.style.opacity = fade.toFixed(3); }
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+})();
