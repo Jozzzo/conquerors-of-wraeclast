@@ -320,7 +320,8 @@
 /* ============================================================== 5. War room
    Shown above the map once a faction is chosen; warroom.js sets data-f for the gem colour.
    Its children used overflow: hidden on the rounded block; the head keeps clipping its own art. */
-.warroom { margin: 48px 32px 40px; }
+.warroom { margin: 12px 32px 40px; } /* its title plate lands where the faction cards' plates do without it */
+.warroom { scroll-margin-top: 44px; } /* scrolled to after choosing a side: keep the title plate (half above the block) in view */
 .wr-head { border-radius: 4px 4px 0 0; padding: 34px 44px 26px; }
 .wr-grid { border-radius: 0 0 4px 4px; overflow: hidden; }
 .wr-card { padding: 18px 22px 22px; }
