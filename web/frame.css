@@ -1,0 +1,543 @@
+/* Game-style skin over style.css: ornamental frames, title plates, faction cards, buttons and the map
+   toolbar. Loaded after style.css; the top-of-page art (frieze, fire, big title) is in hero.css.
+
+   Contents
+     1. Frame: variables, framed blocks, corners and lines
+     2. Panels: map, sidebar, lower tabs, title plates
+     3. Faction cards (shield beside the card) and the "Control of the Atlas" bar
+     4. "Choose your side" cards
+     5. War room
+     6. Buttons: shared bronze gradient, header buttons, "Choose your side" buttons
+     7. Castle details in the sidebar
+     8. Map buttons and toolbar
+     9. Narrow screens */
+
+
+/* ============================================================== 1. Frame
+   Pieces live in img/ui/frame/: one corner mirrored four ways and a long edge line cut into tiles.
+   The frame is drawn on an overlay (::after), so it does not change the layout.
+     --frame-corner  size of each corner on the page (one size for every framed block)
+     --frame-edge    thickness of the edge line
+     --frame-inset   distance of the edge line from the outer edge
+     --frame-out     how far the whole frame sticks out past the block
+   Corner set: ruby corner with broken arms. The arms are 12.1% of the corner thick and start 4.3% in from
+   the outer edge; the line runs under them and is centred on them:
+     inset = corner * 0.1035 - edge / 2   (computed below, so changing --frame-corner is enough) */
+:root {
+  /* corner and line pictures; the faction-coloured blocks override the corners (gem in their colour) */
+  --fc-tl: url("img/ui/frame/corner-tl.png");
+  --fc-tr: url("img/ui/frame/corner-tr.png");
+  --fc-bl: url("img/ui/frame/corner-bl.png");
+  --fc-br: url("img/ui/frame/corner-br.png");
+  --fe-top: url("img/ui/frame/edge-top.png");
+  --fe-bottom: url("img/ui/frame/edge-bottom.png");
+  --fe-left: url("img/ui/frame/edge-left.png");
+  --fe-right: url("img/ui/frame/edge-right.png");
+  /* the top and bottom lines darken towards the middle (0 = no shading, 1 = black); the side lines don't */
+  --edge-shade-c: rgb(0 0 0 / 0.8);
+  --edge-shade-h: linear-gradient(to right, transparent 8%, var(--edge-shade-c) 50%, transparent 92%);
+  --frame-corner: 96px;
+  --frame-edge: 7px;
+  --frame-inset: calc(var(--frame-corner) * 0.1035 - var(--frame-edge) / 2);
+  --frame-inset-x: var(--frame-inset);
+  --frame-out: 6px;
+  --frame-out-x: var(--frame-out);
+}
+
+/* Each framed block's own background must not show outside the iron line. A transparent border as
+   wide as "block edge -> middle of the line" plus background-clip: padding-box makes the background
+   start under the line. --frame-bleed = inset - out + edge / 2. */
+.map-card, .side, .lower, .banner, .pick, .warroom {
+  --frame-bleed: calc(var(--frame-inset) - var(--frame-out) + var(--frame-edge) / 2);
+  --frame-bleed-x: calc(var(--frame-inset-x) - var(--frame-out-x) + var(--frame-edge) / 2);
+  position: relative; overflow: visible; border-radius: 4px;
+  border: solid transparent;
+  border-width: var(--frame-bleed) var(--frame-bleed-x);
+  background-clip: padding-box;
+}
+
+/* corners + lines. The first layer is drawn on top, so the corners cover the ends of the lines.
+   The overlay is positioned from the padding box, so it reaches back over the transparent border. */
+.map-card::after, .side::after, .lower::after, .banner::after, .pick::after, .warroom::after {
+  content: ""; position: absolute; z-index: 5; pointer-events: none;
+  inset: calc(-1 * (var(--frame-out) + var(--frame-bleed))) calc(-1 * (var(--frame-out-x) + var(--frame-bleed-x)));
+  width: auto; height: auto; border-radius: 0;
+  background:
+    var(--fc-tl) left top / var(--frame-corner) var(--frame-corner) no-repeat,
+    var(--fc-tr) right top / var(--frame-corner) var(--frame-corner) no-repeat,
+    var(--fc-bl) left bottom / var(--frame-corner) var(--frame-corner) no-repeat,
+    var(--fc-br) right bottom / var(--frame-corner) var(--frame-corner) no-repeat,
+    var(--edge-shade-h) left 0 top var(--frame-inset) / 100% var(--frame-edge) no-repeat,
+    var(--edge-shade-h) left 0 bottom var(--frame-inset) / 100% var(--frame-edge) no-repeat,
+    var(--fe-top) left 0 top var(--frame-inset) / auto var(--frame-edge) repeat-x,
+    var(--fe-bottom) left 0 bottom var(--frame-inset) / auto var(--frame-edge) repeat-x,
+    var(--fe-left) left var(--frame-inset-x) top 0 / var(--frame-edge) auto repeat-y,
+    var(--fe-right) right var(--frame-inset-x) top 0 / var(--frame-edge) auto repeat-y;
+}
+
+/* faction-coloured gems (corner-*-<faction>.png are copies of the corner with the gem recoloured) */
+.pick[data-pick="Ezomyte"], .banner[data-f="Ezomyte"], .warroom[data-f="Ezomyte"] {
+  --fc-tl: url("img/ui/frame/corner-tl-ezomyte.png"); --fc-tr: url("img/ui/frame/corner-tr-ezomyte.png");
+  --fc-bl: url("img/ui/frame/corner-bl-ezomyte.png"); --fc-br: url("img/ui/frame/corner-br-ezomyte.png"); }
+.pick[data-pick="Maraketh"], .banner[data-f="Maraketh"], .warroom[data-f="Maraketh"] {
+  --fc-tl: url("img/ui/frame/corner-tl-maraketh.png"); --fc-tr: url("img/ui/frame/corner-tr-maraketh.png");
+  --fc-bl: url("img/ui/frame/corner-bl-maraketh.png"); --fc-br: url("img/ui/frame/corner-br-maraketh.png"); }
+.pick[data-pick="Karui"], .banner[data-f="Karui"], .warroom[data-f="Karui"] {
+  --fc-tl: url("img/ui/frame/corner-tl-karui.png"); --fc-tr: url("img/ui/frame/corner-tr-karui.png");
+  --fc-bl: url("img/ui/frame/corner-bl-karui.png"); --fc-br: url("img/ui/frame/corner-br-karui.png"); }
+
+/* shattered title plate (img/ui/frame/plate.png, 8.73:1) centred on a block's top line. The line's centre
+   is at the top of the padding box (the transparent border is exactly --frame-bleed), so top: 0 +
+   translate(-50%) centres it there. Panels take the text from data-plate (set by applyLang in app.js from
+   data-i18n-plate, so it follows RU/EN); faction cards use their own .b-plate element. */
+.map-card::before, .side::before, .lower::before, .warroom::before, .banner .b-plate, .pick .b-plate {
+  --plate-h: 46px;
+  position: absolute; z-index: 6; left: 50%; top: 0; transform: translate(-50%, -50%);
+  width: calc(var(--plate-h) * 8.727); height: var(--plate-h);
+  display: grid; place-items: center; padding-bottom: 1px; box-sizing: border-box;
+  background: url("img/ui/frame/plate.png") center / contain no-repeat;
+  filter: drop-shadow(0 2px 4px #000c);
+  pointer-events: none;
+  font: 700 12px/1 var(--display); letter-spacing: 2px; text-transform: uppercase;
+  color: var(--gold); text-shadow: 0 1px 2px #000, 0 0 8px #000;
+  white-space: nowrap;
+}
+.map-card::before, .side::before, .lower::before, .warroom::before { content: attr(data-plate); }
+.side::before { --plate-h: 42px; }
+.banner .b-plate, .pick .b-plate {
+  --plate-h: 42px;
+  font-size: 13px; letter-spacing: 2.5px;
+  color: color-mix(in srgb, var(--c) 45%, var(--gold));
+}
+.banner .b-name h2, .pick .pick-name { display: none; } /* the name is on the plate */
+
+
+/* ============================================================== 2. Panels */
+.map-card, .side, .lower { background-color: var(--surface); } /* solid, so the fire never shows through */
+
+/* side by side, the sidebar takes exactly the map's height; contain: size stops its long list from stretching the row */
+@media (min-width: 1151px) { .side { max-height: none; contain: size; } }
+
+/* spacing between the big blocks; the title plates stick ~23px above the top lines */
+.war { padding-top: 48px; row-gap: 40px; column-gap: 32px; }
+.lower { margin-top: 32px; padding: 32px 52px 48px; }
+
+/* the panels used overflow: hidden for their own rounded corners; clip the inner content instead */
+.map-card > .map-wrap { border-radius: 4px; overflow: hidden; }
+.side > .side-scroll { border-radius: 4px; overflow: auto; } /* must stay scrollable */
+/* keep content out of the corner filigree; the scrollbar sits in from the frame line */
+.side-scroll { padding: 42px 32px 44px 40px; }
+.side > .side-scroll, .castle-card > .side-scroll { margin-right: 18px; padding-right: 16px; }
+
+/* sidebar lists. Front news: the name column may shrink (long account names end in "…"), so the time on the
+   right always fits. Castle history: the date goes above the event instead of taking a 150px column, and the
+   list scrolls with the sidebar rather than in a second scroll box of its own. */
+.feed li { grid-template-columns: 4px minmax(0, 1fr) auto; }
+.feed li > div:first-child { min-width: 0; }
+.feed .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side .events { max-height: none; overflow: visible; }
+.side .events li { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+
+/* map controls: one distance from the frame on every side, so nothing sits under the corners */
+.map-card { --map-ui: 36px; }
+.map-toolbar { padding: var(--map-ui) var(--map-ui) 12px; }
+.lens-bar { left: var(--map-ui); }
+.zoom { right: var(--map-ui); }
+.map-legend { left: var(--map-ui); bottom: var(--map-ui); }
+.map-hint { right: var(--map-ui); bottom: calc(var(--map-ui) + 2px); }
+
+
+/* ============================================================== 3. Faction cards
+   A big painted shield (img/ui/emblems/, 256px high) stands beside each card in .banner-wrap (app.js),
+   over the card's left edge and out above and below it. The card is pushed right to make room and fades
+   out to the left under the shield (that is why the shield is not inside the card: the mask would fade it too).
+     --sh-h    shield height
+     --sh-out  part of the shield outside the card
+     --sh-in   part of the shield over the card */
+.banners { gap: 40px; }
+.banner-wrap { position: relative; min-width: 0; cursor: pointer; --sh-h: 256px; --sh-out: 72px; --sh-in: 112px; }
+.b-emblem {
+  position: absolute; z-index: 7; left: 0; top: 50%; transform: translateY(-50%);
+  display: block; height: var(--sh-h); cursor: help;
+}
+.emblem { display: block; height: 100%; width: auto; filter: drop-shadow(0 3px 6px #000c)
+  drop-shadow(0 0 10px color-mix(in srgb, var(--c) 35%, transparent)); }
+
+.banner {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto;
+  align-items: center; align-content: center;
+  box-sizing: border-box; min-height: calc(var(--sh-h) - 40px);
+  margin-left: var(--sh-out);
+  padding: 48px 44px 46px calc(var(--sh-in) + 22px);
+  background:
+    radial-gradient(circle 80px at calc(100% - 40px) 40px, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--surface)) 0%, var(--surface) 55%);
+  background-clip: padding-box;
+  /* fade out to the left under the shield. The mask repeats up and down and reaches 40px past the right edge,
+     so the name plate (half above the card) and the right corners (a few px past the edge) aren't cut off. */
+  -webkit-mask: linear-gradient(90deg, transparent 0, #000 calc(var(--sh-in) * .85)) 0 0 / calc(100% + 40px) 100% repeat-y;
+  mask: linear-gradient(90deg, transparent 0, #000 calc(var(--sh-in) * .85)) 0 0 / calc(100% + 40px) 100% repeat-y;
+  -webkit-mask-clip: no-clip; mask-clip: no-clip;
+}
+.banner:hover { border-color: transparent; }
+.banner::before { border-radius: 4px; } /* faction art */
+.banner[data-f] { --fc-tl: none; --fc-bl: none; --fe-left: none; } /* the shield covers the left side: no corners or line there */
+
+/* a switched-off faction (click) is darkened rather than see-through, so the fire doesn't show through */
+.banner.off { opacity: 1; filter: saturate(.35) brightness(.5); }
+.banner-wrap.off .b-emblem { filter: saturate(.35) brightness(.5); }
+
+/* one column: rank and "N castles under control · N% of the Atlas", a thin divider, the stats */
+.banner .b-top { display: contents; }
+.banner .b-name { grid-column: 1; grid-row: 1; align-self: end; }
+.banner .b-count { margin: 6px 0 0; text-align: left; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.banner .b-count b { font: 700 40px/1 var(--display); justify-content: flex-start; }
+.banner .b-count-l { display: flex; flex-direction: column; gap: 3px; min-width: 0; font: 600 12px/1.2 var(--display);
+  letter-spacing: 1px; text-transform: uppercase; color: color-mix(in srgb, var(--c) 45%, var(--gold)); }
+.banner .b-count-l em { font: 400 12px var(--sans); font-style: normal; letter-spacing: .5px; text-transform: none; color: var(--muted); }
+
+/* stats as "icon · value · caption" lines: one per line on the narrow cards (three in a row, phones),
+   all four in one row on the wide cards (one per row, 601-1439px) */
+.banner .b-res {
+  grid-column: 1; grid-row: 2; align-self: start;
+  grid-template-columns: minmax(0, 1fr); gap: 4px;
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, #6b5a3a), transparent 90%) 1;
+}
+.banner .b-res span { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 5px 10px; text-align: left; }
+.banner .b-res .ic { width: 15px; height: 15px; flex: none; }
+.banner .b-res b { font-size: 13px; line-height: 1.1; white-space: nowrap; letter-spacing: 0; }
+.banner .b-res small { min-width: 0; font-size: 11px; line-height: 1.1; color: var(--muted); letter-spacing: .3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* three in a row only from 1440px; narrower screens stack them, with room for the shields above and below */
+@media (max-width: 1439px) {
+  .banners { grid-template-columns: minmax(0, 1fr); row-gap: 64px; }
+}
+@media (min-width: 601px) and (max-width: 1439px) {
+  .banner .b-res { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+}
+
+/* ---- "Control of the Atlas": faction crystals held by an iron clasp on each side.
+   The crystals are pure CSS gradients in the faction colour (--c), so they stretch to any length.
+   Clasp (img/ui/frame/clasp-*.png): aspect 2.129 : 1, slot = 38.3%..62.5% of its height (centred),
+   slot back wall at 44.6% of its width. So for a bar --bar-h tall:
+     clasp-h ≈ (bar-h + 2) / 0.242,  clasp-back = clasp-h * 2.129 * 0.446 */
+.control {
+  margin-top: 32px;
+  --bar-h: 12px;
+  --bar-gap: 2px;     /* between the crystal and the iron lines above and below it */
+  --clasp-h: 58px;
+  --clasp-back: 55px; /* the bar starts and ends at the back wall of the slots */
+  --shield-h: 62px;   /* the share badge */
+}
+/* the bar box = line + gap + crystal + gap + line; the crystals sit in the padding-free middle */
+.sharebar {
+  --bar-box: calc(var(--bar-h) + 2 * (var(--frame-edge) + var(--bar-gap)));
+  position: relative; box-sizing: border-box; height: var(--bar-box); gap: 2px;
+  padding: calc(var(--frame-edge) + var(--bar-gap)) 0;
+  margin: calc((var(--clasp-h) - var(--bar-box)) / 2) var(--clasp-back);
+  background:
+    url("img/ui/frame/edge-top.png") left top / auto var(--frame-edge) repeat-x,
+    url("img/ui/frame/edge-bottom.png") left bottom / auto var(--frame-edge) repeat-x;
+}
+.sharebar::before, .sharebar::after {
+  content: ""; position: absolute; top: 50%; z-index: 2; pointer-events: none;
+  height: var(--clasp-h); width: calc(var(--clasp-h) * 2.129); transform: translateY(-50%);
+  background: url("img/ui/frame/clasp-left.png") center / contain no-repeat;
+  left: calc(-1 * var(--clasp-back));
+}
+.sharebar::after { left: auto; right: calc(-1 * var(--clasp-back)); background-image: url("img/ui/frame/clasp-right.png"); }
+
+.sharebar div {
+  position: relative; border-radius: 0;
+  background:
+    /* glow in the middle of each crystal */
+    radial-gradient(ellipse 45% 140% at 50% 50%, color-mix(in srgb, color-mix(in srgb, var(--c) 45%, #fff) 70%, transparent), transparent 70%),
+    /* two lengthwise facet edges: a light one on top, a dark one below */
+    linear-gradient(180deg, transparent 20%, #ffffff55 20%, #ffffff55 27%, transparent 27%, transparent 72%, #00000040 72%, #00000040 79%, transparent 79%),
+    /* body: dark rim, bright upper face, deep lower face */
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--c) 35%, #000) 0%,
+      color-mix(in srgb, var(--c) 70%, #fff) 22%,
+      var(--c) 48%,
+      color-mix(in srgb, var(--c) 65%, #000) 78%,
+      color-mix(in srgb, var(--c) 30%, #000) 100%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c) 50%, transparent), inset 0 0 0 1px #0000004d;
+}
+
+/* shield badge with the faction's share in the middle of each crystal (span.share-pct, app.js; left out
+   for slivers under 6%). img/ui/frame/shield.png, aspect 0.906; the text sits where its plate is widest.
+   No container-type on the crystals: it would make each one a stacking context and trap the badge under the clasps. */
+.share-pct {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; /* above the clasps and the neighbouring crystals */
+  width: calc(var(--shield-h) * 0.906); height: var(--shield-h);
+  display: grid; place-items: center; padding-bottom: calc(var(--shield-h) * 0.12); box-sizing: border-box;
+  background: url("img/ui/frame/shield.png") center / contain no-repeat;
+  font: 700 calc(var(--shield-h) * 0.25)/1 var(--display); letter-spacing: .5px; /* text grows with the shield */
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent), 0 1px 1px #000;
+  filter: drop-shadow(0 2px 3px #000a);
+}
+
+
+/* ============================================================== 4. "Choose your side" cards
+   Portrait cards, everything centred; a wider frame line with lighter shading. The insets and the shading
+   gradient are computed on :root from the global values, so they are re-declared here to pick up the local ones.
+   The faction-coloured glow is faint by default and lights up on hover (--glow is registered so it can animate). */
+@property --glow { syntax: "<percentage>"; inherits: true; initial-value: 22%; }
+.pick-grid { gap: 32px; }
+.pick {
+  min-height: 470px;
+  --frame-edge: 10px;
+  --frame-inset: calc(var(--frame-corner) * 0.1035 - var(--frame-edge) / 2);
+  --frame-inset-x: var(--frame-inset);
+  --edge-shade-c: rgb(0 0 0 / 0.4);
+  --edge-shade-h: linear-gradient(to right, transparent 8%, var(--edge-shade-c) 50%, transparent 92%);
+  --glow: 6%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) var(--glow), #15120f) 0%, #120f0d 70%);
+  background-clip: padding-box;
+  transition: --glow .35s, transform .2s, box-shadow .2s;
+}
+.pick-art { border-radius: 4px; }
+.pick-body { padding: 38px 46px 48px; text-align: center; }
+.pick-stats { display: block; text-align: center; }
+.pick::before { opacity: .25; transition: opacity .35s; top: 36%; } /* radial glow behind the shield */
+.pick-crest { width: auto; height: 156px; top: 36%; /* the name is on the plate, so the shield has the upper part to itself */
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 15%, transparent)); transition: transform .3s, filter .35s; }
+.pick-crest .emblem { margin: 0 auto; }
+/* both states must list the same filter functions, or the browser can't animate between them and jumps at the end */
+.pick .emblem { filter: drop-shadow(0 3px 6px #000c) drop-shadow(0 0 10px color-mix(in srgb, var(--c) 0%, transparent)); transition: filter .35s; }
+
+.pick.current { border-color: transparent; box-shadow: 0 0 48px color-mix(in srgb, var(--c) 12%, transparent); }
+.pick:hover { border-color: transparent; --glow: 22%; box-shadow: 0 20px 60px color-mix(in srgb, var(--c) 30%, transparent); }
+.pick:hover::before { opacity: 1; }
+.pick:hover .pick-crest { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 70%, transparent)); }
+.pick:hover .emblem { filter: drop-shadow(0 3px 6px #000c) drop-shadow(0 0 10px color-mix(in srgb, var(--c) 35%, transparent)); }
+
+
+/* ============================================================== 5. War room
+   Shown above the map once a faction is chosen; warroom.js sets data-f for the gem colour.
+   Its children used overflow: hidden on the rounded block; the head keeps clipping its own art. */
+.warroom { margin: 48px 32px 40px; }
+.wr-head { border-radius: 4px 4px 0 0; padding: 34px 44px 26px; }
+.wr-grid { border-radius: 0 0 4px 4px; overflow: hidden; }
+.wr-card { padding: 18px 22px 22px; }
+.wr-card:first-child { padding-left: 40px; }
+.wr-card:last-child { padding-right: 40px; }
+.wr-grid .wr-card { padding-bottom: 40px; }
+
+
+/* ============================================================== 6. Buttons
+   The game's bronze button: the user's Figma gradient (dark bronze, a highlight near the top, a gold rim
+   near the bottom), a gloss over the upper half, a double thin metal border and vector filigree corners
+   (img/ui/btn/*.svg). The faction-coloured version tints every gradient stop with --c. */
+:root {
+  --cta-bg: linear-gradient(180deg, #15120d 0%, #3b3524 8%, #47402b 16%, #0e0c09 19%, #1a1812 56%, #40351f 78%, #776433 86%, #4f4323 88%, #221e11 100%);
+  --cta-gloss: linear-gradient(to top, transparent 50%, #ffffff1f 50%, transparent 100%);
+}
+.pick-cta, body.has-side .me-btn {
+  --cta-tint: linear-gradient(180deg,
+    color-mix(in srgb, var(--c) 20%, #15120d) 0%,
+    color-mix(in srgb, var(--c) 45%, #3b3524) 8%,
+    color-mix(in srgb, var(--c) 50%, #47402b) 16%,
+    color-mix(in srgb, var(--c) 15%, #0e0c09) 19%,
+    color-mix(in srgb, var(--c) 22%, #1a1812) 56%,
+    color-mix(in srgb, var(--c) 50%, #40351f) 78%,
+    color-mix(in srgb, var(--c) 70%, #776433) 86%,
+    color-mix(in srgb, var(--c) 50%, #4f4323) 88%,
+    color-mix(in srgb, var(--c) 25%, #221e11) 100%);
+}
+
+/* ---- header buttons (your faction / refresh / language) */
+.me-btn, .icon-btn, .lang-btn {
+  position: relative; height: 38px; border-radius: 2px;
+  background: var(--cta-gloss), var(--cta-bg);
+  border: 1px solid #8f7d54;
+  box-shadow: inset 0 0 0 2px #0c0a06, inset 0 0 0 3px #5e5035, inset 0 0 10px #000a, 0 2px 8px #000c;
+  color: #f0ad66; text-shadow: 0 0 8px #d9772a66, 0 1px 1px #000;
+  transition: color .2s, text-shadow .2s, box-shadow .2s;
+}
+.me-btn { padding: 0 18px; white-space: nowrap; font: 600 12px/1 var(--display); letter-spacing: 1px; text-transform: uppercase; }
+.me-btn small { font: 400 10px var(--sans); letter-spacing: .5px; text-transform: none; color: #a8987a; text-shadow: none; }
+.me-btn .crest { display: none; }
+.icon-btn { min-width: 38px; }
+.lang-btn { padding: 0 14px; font: 600 12px/1 var(--display); letter-spacing: 1.5px; }
+/* filigree: smaller corners than on the big buttons; side brackets only on the wide faction button */
+.me-btn::before, .icon-btn::before, .lang-btn::before {
+  content: ""; position: absolute; inset: -3px -4px; pointer-events: none;
+  --o: 14px;
+  background:
+    url("img/ui/btn/corner-tl.svg") left top / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-tr.svg") right top / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-bl.svg") left bottom / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-br.svg") right bottom / var(--o) var(--o) no-repeat;
+}
+.me-btn::before {
+  background:
+    url("img/ui/btn/corner-tl.svg") left top / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-tr.svg") right top / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-bl.svg") left bottom / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-br.svg") right bottom / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/side-l.svg") left center / 7px 15px no-repeat,
+    url("img/ui/btn/side-r.svg") right center / 7px 15px no-repeat;
+}
+.me-btn:hover, .icon-btn:hover, .lang-btn:hover {
+  background: var(--cta-gloss), linear-gradient(#ffffff12, #ffffff12), var(--cta-bg);
+  border-color: #8f7d54; color: #ffc98a; text-shadow: 0 0 10px #e8892f99, 0 1px 1px #000;
+  box-shadow: inset 0 0 0 2px #0c0a06, inset 0 0 0 3px #7a6843, inset 0 0 10px #000a, 0 2px 8px #000c,
+    0 0 12px color-mix(in srgb, var(--c, #d9772a) 30%, transparent);
+}
+/* "For <faction> · change" once a side is chosen: the faction-coloured gradient; before that it stays bronze */
+body.has-side .me-btn {
+  background: var(--cta-gloss), var(--cta-tint);
+  border-color: color-mix(in srgb, var(--c) 55%, #8f7d54);
+  box-shadow: inset 0 0 0 2px #0c0a06, inset 0 0 0 3px color-mix(in srgb, var(--c) 45%, #5e5035), inset 0 0 10px #000a, 0 2px 8px #000c;
+  color: color-mix(in srgb, var(--c) 35%, #fff2d8);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent), 0 1px 1px #000;
+}
+body.has-side .me-btn small { color: color-mix(in srgb, var(--c) 25%, #c9bba0); }
+body.has-side .me-btn:hover {
+  background: var(--cta-gloss), linear-gradient(#ffffff12, #ffffff12), var(--cta-tint);
+  color: color-mix(in srgb, var(--c) 20%, #fff);
+  box-shadow: inset 0 0 0 2px #0c0a06, inset 0 0 0 3px color-mix(in srgb, var(--c) 60%, #7a6843), inset 0 0 10px #000a,
+    0 2px 8px #000c, 0 0 14px color-mix(in srgb, var(--c) 40%, transparent);
+}
+/* refresh: only the glyph spins, the button with its filigree stays still */
+.icon-btn.spin { animation: none; }
+.spin-glyph { display: inline-block; line-height: 1; }
+.icon-btn.spin .spin-glyph { animation: spin .8s linear infinite; }
+
+/* ---- "Fight for <faction>" on "Choose your side": the faction-coloured button with bigger filigree
+   and a pointed bracket in the middle of each side */
+.pick-cta {
+  position: relative; margin-top: 14px; padding: 18px 10px 17px; border-radius: 2px; white-space: nowrap;
+  background: var(--cta-gloss), var(--cta-tint);
+  border: 1px solid color-mix(in srgb, var(--c) 55%, #8f7d54);
+  box-shadow: inset 0 0 0 2px #0c0a06, inset 0 0 0 3px color-mix(in srgb, var(--c) 45%, #5e5035),
+    inset 0 0 14px #000a, 0 2px 8px #000c;
+  font: 600 13px/1 var(--display); letter-spacing: 1px; text-transform: uppercase;
+  color: color-mix(in srgb, var(--c) 35%, #fff2d8);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent), 0 1px 1px #000;
+  transition: color .2s, text-shadow .2s, box-shadow .2s;
+}
+.pick-cta::before {
+  content: ""; position: absolute; inset: -3px -5px; pointer-events: none;
+  --o: 20px;
+  background:
+    url("img/ui/btn/corner-tl.svg") left top / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-tr.svg") right top / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-bl.svg") left bottom / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/corner-br.svg") right bottom / var(--o) var(--o) no-repeat,
+    url("img/ui/btn/side-l.svg") left center / 8px 18px no-repeat,
+    url("img/ui/btn/side-r.svg") right center / 8px 18px no-repeat;
+}
+.pick:hover .pick-cta, .pick.current .pick-cta {
+  background: var(--cta-gloss), linear-gradient(#ffffff12, #ffffff12), var(--cta-tint);
+  color: color-mix(in srgb, var(--c) 20%, #fff);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--c) 80%, transparent), 0 1px 1px #000;
+  box-shadow: inset 0 0 0 2px #0c0a06, inset 0 0 0 3px color-mix(in srgb, var(--c) 60%, #7a6843),
+    inset 0 0 14px #000a, 0 2px 8px #000c, 0 0 16px color-mix(in srgb, var(--c) 40%, transparent);
+}
+
+
+/* ============================================================== 7. Castle details in the sidebar (castleCard, app.js)
+   The card fills the framed sidebar and scrolls inside it; its header keeps clear of the title plate and
+   the corner filigree. The close button is an ember disc in a thorned gold ring (img/ui/btn/close.svg). */
+.side > .castle-card { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 4px; overflow: hidden; }
+.castle-card > .side-scroll { flex: 1; min-height: 0; overflow: auto; padding-top: 22px; }
+.castle-card .head { padding: 44px 40px 18px; border-bottom: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 16%, transparent) 0%, transparent 100%); }
+.castle-card .close {
+  top: 36px; right: 30px; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+  background: url("img/ui/btn/close.svg") center / contain no-repeat;
+  color: transparent; font-size: 0; cursor: pointer;
+  filter: drop-shadow(0 2px 4px #000c); transition: filter .2s, transform .2s;
+}
+.castle-card .close:hover { filter: drop-shadow(0 2px 4px #000c) drop-shadow(0 0 6px #e0602a99) brightness(1.15); transform: scale(1.06); }
+
+
+/* ============================================================== 8. Map buttons and toolbar
+   Leather: a reddish-brown body, dark at the top and lightening towards the bottom, with a pale-metal line
+   on the left and right that fades out from the middle, and a thin dark outline. Used by the map buttons
+   (settings ⚙, zoom + − ⤢) and the faction chips. The search is a recessed dark field; the view-mode bar is
+   dark with the active option in lit leather. */
+:root {
+  --sq-side: linear-gradient(180deg, transparent 0%, #cfc3a8 50%, transparent 100%);
+  --sq-bg:
+    var(--sq-side) left 1px top 0 / 1px 100% no-repeat,
+    var(--sq-side) right 1px top 0 / 1px 100% no-repeat,
+    linear-gradient(180deg,
+      #150a05 0%, #2a170b 9%, #1c0d06 13%,          /* top: dark, only a faint band */
+      #2b1409 35%, #53290f 78%,                    /* body: lightens steadily towards the bottom */
+      #2a130a 84%, #7a4a22 88%, #5a3216 96%, #2a1308 100%); /* band at the bottom */
+  --sq-shadow: inset 0 0 0 1px #1a0c05, inset 0 0 8px #000a, 0 0 0 1px #0b0705, 0 0 0 2px #00000055, 0 2px 5px #000a;
+}
+.zoom { border: 0; border-radius: 0; background: none; backdrop-filter: none; overflow: visible; gap: 6px; }
+.zoom button + button { border-top: 0; }
+.zoom button, .settings summary {
+  width: 34px; height: 38px; border-radius: 2px; padding: 0; border: 0;
+  background: var(--sq-bg); box-shadow: var(--sq-shadow);
+  color: #f2a65e; font-size: 18px; line-height: 1;
+  text-shadow: 0 0 6px #e0782a88, 0 1px 1px #000;
+  display: grid; place-items: center;
+  transition: color .2s, text-shadow .2s, filter .2s;
+}
+.settings summary { font-size: 20px; }
+.zoom button:hover, .settings summary:hover, .settings[open] summary {
+  color: #ffc98a; filter: brightness(1.15);
+  text-shadow: 0 0 9px #f08a30cc, 0 1px 1px #000;
+}
+
+.pill, .seg { height: 36px; box-sizing: border-box; border: 0; border-radius: 2px; box-shadow: var(--sq-shadow); }
+.pills { gap: 8px; }
+.pill { gap: 6px; padding: 0 11px; background: var(--sq-bg); font: 600 12px/1 var(--display); letter-spacing: .5px; text-transform: uppercase;
+  color: #e9dcc0; text-shadow: 0 1px 1px #000; transition: filter .2s, color .2s; }
+.pill:hover { filter: brightness(1.15); color: #fff3da; }
+.pill.off { opacity: 1; filter: saturate(.3) brightness(.55); }
+
+.search {
+  height: 36px; box-sizing: border-box; border-radius: 2px; padding: 0 12px;
+  background: linear-gradient(180deg, #0a0806 0%, #14110d 100%);
+  border: 1px solid #4a3e2a;
+  box-shadow: inset 0 2px 6px #000d, 0 0 0 2px #0b0705, 0 1px 0 3px #ffffff08;
+  color: #9a8a6a;
+}
+.search input { width: 150px; color: #efe3c8; font-size: 13px; }
+.search input::placeholder { color: #7d6f55; }
+.search:focus-within { border-color: #a07a3a; box-shadow: inset 0 2px 6px #000d, 0 0 0 2px #0b0705, 0 0 10px #d98a2a44; }
+
+.seg { padding: 4px; gap: 2px; align-items: stretch; background: linear-gradient(180deg, #0a0806 0%, #14110d 100%); }
+.seg button { border-radius: 2px; padding: 0 9px; font: 600 12px/1 var(--display); letter-spacing: .5px;
+  text-transform: uppercase; color: #bfae8c; text-shadow: 0 1px 1px #000; transition: color .2s; }
+.seg button:not(.on) { background: none; color: #8f8068; }
+.seg button:not(.on):hover { color: #d9c7a2; }
+.seg button.on {
+  background:
+    linear-gradient(180deg, transparent 0%, #f0b070 50%, transparent 100%) left 0 top 0 / 1px 100% no-repeat,
+    linear-gradient(180deg, transparent 0%, #f0b070 50%, transparent 100%) right 0 top 0 / 1px 100% no-repeat,
+    radial-gradient(ellipse 70% 90% at 50% 100%, #e0782a55, transparent 70%),
+    linear-gradient(180deg, #2a1208 0%, #5a2a10 45%, #8a4718 80%, #6a3212 92%, #3a1a0a 100%);
+  box-shadow: inset 0 0 0 1px #1a0c05, inset 0 0 6px #0008, 0 0 8px #e0782a33;
+  color: #ffd49c; text-shadow: 0 0 8px #f08a3099, 0 1px 1px #000;
+}
+
+
+/* ============================================================== 9. Narrow screens
+   Grids may shrink below their content's natural width; cards get tighter padding and smaller corners. */
+@media (max-width: 1150px) {
+  .war { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  :root { --frame-corner: 72px; }
+  body { overflow-x: clip; }
+  .standings, .war { padding-left: 12px; padding-right: 12px; }
+  .lower { margin-left: 12px; margin-right: 12px; padding: 32px 22px 40px; }
+  .banner-wrap { --sh-h: 170px; --sh-out: 26px; --sh-in: 96px; }
+  .banner { padding: 44px 24px 40px calc(var(--sh-in) + 12px); }
+  .b-plate { max-width: 100%; box-sizing: border-box; }
+  .map-toolbar, .pills { flex-wrap: wrap; }
+  .search input { width: 100%; }
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+}

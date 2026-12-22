@@ -88,7 +88,8 @@ function renderOnboarding() {
       const s = stats[f] || { castles: 0, share: 0, players: 0, commanders: 0 };
       return `<button class="pick ${S.me === f ? 'current' : ''}" data-pick="${f}" style="--c:${fColor(f)};--art:${fArt(f)}">
         <span class="pick-art"></span>
-        <span class="pick-crest">${icon(FACTIONS[f].crest)}</span>
+        <span class="b-plate">${esc(f)}</span>
+        <span class="pick-crest">${emblem(f)}</span>
         <span class="pick-body">
           <span class="pick-name">${esc(f)}</span>
           <span class="pick-stats"><b>${s.castles}</b> ${plural(s.castles, t('castles_n'))} · ${fmtPct(s.share)}<br>
@@ -175,6 +176,7 @@ function renderWarRoom() {
 
   el.style.setProperty('--c', fColor(f));
   el.style.setProperty('--art', fArt(f));
+  el.dataset.f = f; // lets frame.css pick the faction-coloured frame corners
   el.innerHTML = `
     <div class="wr-head ${state}">
       <div class="wr-icon">${head[2]}</div>
