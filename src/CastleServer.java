@@ -242,10 +242,22 @@ public class CastleServer {
         Files.writeString(file, line + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 
+    /** Events kept for good in events.json: ownership changes and the castle weapon. Routine status changes age out. */
+    static boolean isHistory(Object event) {
+        Map<?, ?> e = (Map<?, ?>) event;
+        if (!"flags".equals(e.get("type"))) return true;
+        for (String k : List.of("flags", "prev_flags"))
+            if (e.get(k) instanceof Map<?, ?> f && (f.containsKey("Destroyed") || f.containsKey("HasWeapon"))) return true;
+        return false;
+    }
+
     /** Static files the page reads when hosted without this server (GitHub Pages). */
     static void writeExports() throws IOException {
         Files.writeString(DATA.resolve("latest.json"), statusJson(), StandardCharsets.UTF_8);
-        List<Object> ev = new ArrayList<>(events.subList(Math.max(0, events.size() - EXPORT_EVENTS), events.size()));
+        int from = Math.max(0, events.size() - EXPORT_EVENTS);
+        List<Object> ev = new ArrayList<>();
+        for (Object e : events.subList(0, from)) if (isHistory(e)) ev.add(e); // the page replays the whole war
+        ev.addAll(events.subList(from, events.size()));
         Collections.reverse(ev);
         Files.writeString(DATA.resolve("events.json"), Json.write(ev), StandardCharsets.UTF_8);
         Files.writeString(DATA.resolve("timeline.json"), Json.write(downsampledTimeline()), StandardCharsets.UTF_8);

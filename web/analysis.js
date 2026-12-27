@@ -52,7 +52,7 @@ function quantile(arr, q) {
 // Heuristic: how easy this castle looks to take. Not an official number.
 function vulnerability(c) {
   const p90 = S._p90 ?? (S._p90 = quantile(S.castles.map((x) => x.commanders || 0), 0.9));
-  const nb = neighbours(c), en = enemyNeighbours(c).length;
+  const nb = neighbours(c).filter((n) => !n.destroyed), en = enemyNeighbours(c).length;
   const gw = 1 - Math.min(1, Math.log1p(c.commanders || 0) / Math.log1p(Math.max(1, p90)));
   const sw = 1 - Math.max(0, Math.min(1, c.relative_strength || 0));
   const ew = nb.length ? en / nb.length : 0;
@@ -73,7 +73,7 @@ function vulnerability(c) {
 function keyCastles() {
   if (S._keyFor === S.meta.last_update && S._key) return S._key;
   const res = new Map();
-  for (const f of new Set(S.castles.map((c) => c.faction))) {
+  for (const f of new Set(living().map((c) => c.faction))) {
     const own = S.castles.filter((c) => c.faction === f);
     const ids = new Set(own.map((c) => c.index));
     const comp = (skip) => { // sizes of connected pieces without `skip`
@@ -108,13 +108,16 @@ const LENSES = {
   garrison: { icon: 'shield', ramp: 'gold',   lo: 'low', hi: 'high', value: (c) => Math.min(1, Math.log1p(c.commanders || 0) / Math.log1p(Math.max(1, S._p99 ?? (S._p99 = quantile(S.castles.map((x) => x.commanders || 0), 0.98))))) },
   strength: { icon: 'bolt',   ramp: 'gold',   lo: 'low', hi: 'high', value: (c) => Math.max(0, Math.min(1, c.relative_strength || 0)) },
   fresh:    { icon: 'clock',  ramp: 'violet', lo: 'old', hi: 'recent', value: (c) => (c.captured ? Math.max(0, 1 - Math.log1p(heldMs(c) / 3600e3) / Math.log1p(24 * 7)) : 0) },
+  strikes:  { icon: 'weapon', fill: (c) => strikeFill(c), legend: () => strikeLegend() }, // strikes.js
 };
 S.lens = LENSES[localStorage.getItem('lens')] ? localStorage.getItem('lens') : 'faction';
 
 // called by territoryLayer: colour for a castle's province under the active lens (null = faction colours)
 function lensFill(c) {
   const L = LENSES[S.lens];
+  if (L?.fill) return L.fill(c);
   if (!L || !L.value) return null;
+  if (c.destroyed) return '#1b1a19';
   const v = L.value(c);
   const ramp = RAMPS[L.ramp];
   return ramp[Math.min(ramp.length - 1, Math.floor(v * ramp.length))];
@@ -129,6 +132,7 @@ function renderLensBar() {
 
 function lensLegend() {
   const L = LENSES[S.lens];
+  if (L?.legend) return L.legend();
   if (!L || !L.ramp) return null;
   const ramp = RAMPS[L.ramp];
   return `<span class="lens-legend"><b>${t('lens_' + S.lens)}</b><em>${t(L.lo)}</em>
@@ -188,7 +192,7 @@ function renderTimeline() {
 }
 
 function flowMatrix() {
-  const caps = S.events.filter((e) => e.type === 'capture' && e.prev_faction && e.faction && e.prev_faction !== e.faction);
+  const caps = S.events.filter((e) => e.type === 'capture' && e.prev_faction && e.faction && e.prev_faction !== e.faction && !e.prev_flags?.Destroyed);
   if (!caps.length) return `<p class="note">${t('no_flow')}</p>`;
   const m = {};
   for (const e of caps) m[e.faction + '>' + e.prev_faction] = (m[e.faction + '>' + e.prev_faction] || 0) + 1;

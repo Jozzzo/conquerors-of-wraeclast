@@ -5,6 +5,8 @@ built on GGG's public API: `https://web.poecdn.com/api/endgame-castles/Conqueror
 
 - Civilization-style hex territories, front lines, faction standings
 - Castle cards: owner, garrison, strength, neighbours, recorded history
+- Timeline: replays the whole recorded war on the map, capture by capture
+- Strikes lens: replays the weapon shots that destroyed castles (shown as ruins)
 - Chronicle of captures, balance of power over time, top players
 
 ## How it works
@@ -19,7 +21,7 @@ compares it with the previous snapshot and commits the changes to the **`data`**
 | `events.jsonl` | every detected change: captures (previous → new owner), flag changes |
 | `timeline.jsonl` | castles / commanders per faction for every snapshot |
 | `snapshots/YYYY-MM-DD.json` | first full snapshot of each day |
-| `events.json`, `timeline.json` | trimmed copies for the web page |
+| `events.json`, `timeline.json` | trimmed copies for the web page (all ownership changes and weapon events are kept) |
 
 The page (`web/`) is deployed to GitHub Pages and reads those files directly.
 
