@@ -55,6 +55,7 @@
         <button data-mode="front" data-i18n="mode_front">Frontline</button>
         <button data-mode="recent" data-i18n="mode_recent">Taken in 24h</button>
       </div>
+      <button id="replayBtn" class="replay-btn" data-i18n-title="replay_tip"><span aria-hidden="true">►</span><span data-i18n="replay">Timeline</span><em class="new-tag" data-i18n="rp_new">New</em></button>
       <details class="settings">
         <summary data-i18n-title="settings" title="Settings">⚙</summary>
         <div class="settings-menu">
@@ -79,6 +80,7 @@
       </div>
       <div class="map-hint muted small" data-i18n="map_hint">Scroll to zoom · drag to move · click a castle</div>
     </div>
+    <div id="player" class="player hidden"></div>
   </section>
 
   <aside class="side" id="side" data-i18n-plate="plate_side"></aside>
@@ -100,14 +102,19 @@
 <footer>
   <span data-i18n="footer">Data: GGG endgame-castles API.</span>
   <span id="fetchInfo"></span>
+  <button class="link" id="newsLink" data-i18n="news">New updates</button>
   <span class="disclaimer" data-i18n="disclaimer">This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</span>
 </footer>
 
 <div id="tooltip" class="tooltip hidden"></div>
 <div id="toasts" class="toasts"></div>
 <div id="onboard" class="onboard hidden"></div>
+<div id="news" class="news hidden"></div>
 <script src="app.js"></script>
 <script src="analysis.js"></script>
+<script src="strikes.js"></script>
+<script src="replay.js"></script>
 <script src="warroom.js"></script>
+<script src="news.js"></script>
 </body>
 </html>

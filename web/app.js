@@ -23,6 +23,7 @@ function dataUrl(name, force) {
   return `${DATA_BASE}${file}.json?t=${Date.now()}`; // query string bypasses the raw CDN cache
 }
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+const RUIN = 'M-8 8V1L-6 -2L-4.5 1L-2.5 -1L-1 3L1 2L3 4.5L4.5 -4L6 -6L8 -3V8Z'; // the same tower, broken
 const TOWER = 'M-8 8V-4H-6V-8H-4V-6H-2V-8H2V-6H4V-8H6V-4H8V8H2V3A2 2 0 0 0-2 3V8Z'; // 16x16, centred
 
 const I18N = {
@@ -40,7 +41,7 @@ const I18N = {
     updated: 'updated {0}', checked: 'server checked GGG {0}',
     recent_title: 'Latest conquests', recent_hint: 'Castles that changed hands most recently.',
     strong_title: 'Mightiest garrisons', strong_hint: 'Most commanders stationed in one castle.',
-    hot_title: 'Hot spots', hot_hint: 'Castles under attack or under a blood moon right now.',
+    hot_title: 'Hot spots', hot_hint: 'Castles under attack, under a blood moon or holding the weapon right now.',
     taken_by: 'taken by {0}', castle: 'Castle', held_for: 'Held for', captured_on: 'captured {0}',
     garrison: 'Garrison', rel_strength: 'Relative strength', enemy_nb: 'Enemy neighbours', position: 'Atlas block',
     neighbours: 'Neighbouring castles', enemy: 'enemy', flags: 'Status', no_flags: 'Nothing unusual',
@@ -58,6 +59,10 @@ const I18N = {
     col_player: 'Player', col_faction: 'Faction', col_castles: 'Castles', col_which: 'Which',
     error_server: 'Cannot load data: {0}', error_upstream: 'Last request to GGG failed: {0}', none: 'none',
     d: 'd', h: 'h', m: 'm',
+    fl_ruin: 'Destroyed', fl_has_weapon: 'Holds the weapon', fl_weapon_prep: 'Weapon being prepared', fl_weapon_ready: 'Weapon ready to fire',
+    ruins: 'Ruins', ruins_n: ['ruin', 'ruins', 'ruins'], ruins_title: 'Ruins', ruins_hint: 'Destroyed castles. They belong to nobody and are left out of the standings.',
+    destroyed_on: 'destroyed {0}', last_owner: 'Last owner', shot_from: 'Destroyed from', ev_destroyed: 'destroyed by the weapon of castle', ev_destroyed_plain: 'destroyed',
+    ev_fired: 'fired its weapon and destroyed castle', was_held: 'held by',
   },
   ru: {
     live: 'Онлайн', subtitle: 'Война за замки Атласа', refresh: 'Обновить сейчас', atlas_control: 'Контроль Атласа', war_map: 'Карта войны', plate_side: 'Вести с фронта', plate_lower: 'Архив Атласа', plate_warroom: 'Штаб',
@@ -73,7 +78,7 @@ const I18N = {
     updated: 'обновлено {0}', checked: 'сервер проверил GGG {0}',
     recent_title: 'Последние завоевания', recent_hint: 'Замки, которые сменили владельца позже всех.',
     strong_title: 'Сильнейшие гарнизоны', strong_hint: 'Больше всего командиров в одном замке.',
-    hot_title: 'Горячие точки', hot_hint: 'Замки под атакой или под кровавой луной прямо сейчас.',
+    hot_title: 'Горячие точки', hot_hint: 'Замки под атакой, под кровавой луной или с оружием прямо сейчас.',
     taken_by: 'взят: {0}', castle: 'Замок', held_for: 'Удерживается', captured_on: 'захвачен {0}',
     garrison: 'Гарнизон', rel_strength: 'Отн. сила', enemy_nb: 'Соседи-враги', position: 'Блок атласа',
     neighbours: 'Соседние замки', enemy: 'враг', flags: 'Статус', no_flags: 'Всё спокойно',
@@ -91,6 +96,10 @@ const I18N = {
     col_player: 'Игрок', col_faction: 'Фракция', col_castles: 'Замки', col_which: 'Какие',
     error_server: 'Не удалось загрузить данные: {0}', error_upstream: 'Последний запрос к GGG не удался: {0}', none: 'нет',
     d: 'д', h: 'ч', m: 'м',
+    fl_ruin: 'Уничтожен', fl_has_weapon: 'Есть оружие', fl_weapon_prep: 'Оружие готовится', fl_weapon_ready: 'Оружие готово к выстрелу',
+    ruins: 'Руины', ruins_n: ['разрушен', 'разрушено', 'разрушено'], ruins_title: 'Руины', ruins_hint: 'Уничтоженные замки. Они ничьи и не входят в подсчёт сил.',
+    destroyed_on: 'уничтожен {0}', last_owner: 'Последний владелец', shot_from: 'Выстрел из', ev_destroyed: 'уничтожен оружием замка', ev_destroyed_plain: 'уничтожен',
+    ev_fired: 'выстрелил и уничтожил замок', was_held: 'владел',
   },
 };
 
@@ -130,6 +139,8 @@ const IC = {
   list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  weapon: '<circle cx="8" cy="16" r="4.5"/><path d="M11.5 9.5L19 3M14.5 13L21 8M8 9l4-5"/>',
+  ruin: '<path d="M4 21v-9l2-3 2 3 2-2 1.500 4 2.500-1 1 2 1.500-8L18 5l2 3v13z"/>',
   // crests, themed after each faction's stronghold: river keep, desert, island
   keep: '<path d="M4 21V10h2V6h2.5v2.5h2V6h3v2.5h2V6H18v4h2v11h-6v-4.5a2 2 0 0 0-4 0V21z"/><path d="M2 21h20"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
@@ -181,25 +192,32 @@ function fmtDuration(ms) {
   return `${m}${t('m')}`;
 }
 
+const FLAG_LABELS = { Destroyed: 'fl_ruin', HasWeapon: 'fl_has_weapon', WeaponPreparing: 'fl_weapon_prep', WeaponPrepared: 'fl_weapon_ready' };
 function flagInfo(flags) {
   const out = [];
   for (const [k, v] of Object.entries(flags || {})) {
     if (v === false || v == null || v === 0) continue;
-    const kind = /blood|moon/i.test(k) ? 'blood' : /attack|siege|contest|battle/i.test(k) ? 'attack' : 'other';
-    out.push({ key: k, kind, value: v, label: kind === 'blood' ? t('blood_moon') : kind === 'attack' ? t('under_attack') : k });
+    if (k === 'HasWeapon' && (flags.WeaponPreparing || flags.WeaponPrepared)) continue; // the stage flag says it already
+    const kind = /destroy/i.test(k) ? 'ruin' : /weapon/i.test(k) ? 'weapon'
+      : /blood|moon/i.test(k) ? 'blood' : /attack|siege|contest|battle/i.test(k) ? 'attack' : 'other';
+    const label = FLAG_LABELS[k] ? t(FLAG_LABELS[k]) : kind === 'blood' ? t('blood_moon') : kind === 'attack' ? t('under_attack')
+      : k.replace(/([a-z])([A-Z])/g, '$1 $2'); // a flag GGG added later: at least make it readable
+    out.push({ key: k, kind, value: v, label });
   }
   return out;
 }
-const flagIcon = (k) => (k === 'blood' ? '☾' : k === 'attack' ? '⚔' : '⚑');
+const flagIcon = (k) => (k === 'blood' ? '☾' : k === 'attack' ? '⚔' : k === 'weapon' || k === 'ruin' ? icon(k) : '⚑');
+const living = () => S.castles.filter((c) => !c.destroyed);
+const ruins = () => S.castles.filter((c) => c.destroyed);
 const neighbours = (c) => (c.adjacent_castle_indices || []).map((i) => S.byIdx.get(i)).filter(Boolean);
-const enemyNeighbours = (c) => neighbours(c).filter((n) => n.faction !== c.faction);
+const enemyNeighbours = (c) => (c.destroyed ? [] : neighbours(c).filter((n) => !n.destroyed && n.faction !== c.faction));
 const isFront = (c) => enemyNeighbours(c).length > 0;
 
 function matches(c) {
   const f = S.filters;
   if (FACTIONS[c.faction] && !f.factions.has(c.faction)) return false;
   if (f.mode === 'front' && !isFront(c)) return false;
-  if (f.mode === 'recent' && heldMs(c) > 86400e3) return false;
+  if (f.mode === 'recent' && (c.destroyed || heldMs(c) > 86400e3)) return false;
   if (f.q) {
     const q = f.q.toLowerCase().replace(/^#/, '');
     if (!(String(c.index) === q || String(c.account || '').toLowerCase().includes(q))) return false;
@@ -208,6 +226,46 @@ function matches(c) {
 }
 
 // ------------------------------------------------------------------ data
+// GGG keeps a destroyed castle in the list with no owner but still under its last faction.
+// Here it becomes neutral ruins (faction null), so no count, front line or territory treats it as held.
+function markRuins() {
+  for (const c of S.castles) {
+    if (!c.flags?.Destroyed) continue;
+    c.destroyed = true;
+    c.last_faction = c.faction;
+    c.faction = null;
+  }
+}
+// The collector logs a destruction as a "capture" plus a "flags" change. Merge them into one "destroyed" event, and tie it
+// to the castle whose weapon disappeared in the same snapshot.
+function mergeDestruction(events) {
+  const boom = events.filter((e) => e.type === 'capture' && e.flags?.Destroyed && !e.prev_flags?.Destroyed);
+  if (!boom.length) return events;
+  const drop = new Set(), swap = new Map();
+  for (const e of boom) {
+    const same = events.filter((x) => x.type === 'flags' && x.detected === e.detected);
+    const twin = same.find((x) => x.index === e.index);
+    const gun = same.find((x) => x.prev_flags?.HasWeapon && !x.flags?.HasWeapon);
+    if (twin) drop.add(twin);
+    swap.set(e, { ...e, type: 'destroyed', by: gun ? { index: gun.index, faction: gun.faction, account: gun.account } : null });
+    if (gun) swap.set(gun, { ...gun, type: 'fired', target: e.index });
+  }
+  return events.filter((e) => !drop.has(e)).map((e) => swap.get(e) || e);
+}
+// Recorded totals still count ruins for their last faction: take them out from the moment of destruction.
+function fixTimeline(timeline) {
+  const rs = ruins();
+  if (!rs.length) return timeline;
+  return timeline.map((p) => {
+    const gone = rs.filter((c) => p.t && c.captured && p.t >= c.captured && p.factions?.[c.last_faction]);
+    if (!gone.length) return p;
+    const factions = { ...p.factions };
+    for (const c of gone) factions[c.last_faction] = { ...factions[c.last_faction], castles: factions[c.last_faction].castles - 1 };
+    return { ...p, factions };
+  });
+}
+const destructionOf = (c) => S.events.find((e) => e.type === 'destroyed' && e.index === c.index);
+
 async function loadAll(force) {
   const btn = $('#refreshBtn');
   if (force) btn.classList.add('spin');
@@ -224,12 +282,13 @@ async function loadAll(force) {
       S.meta = st.upstream.meta || {};
       S.castles = (st.upstream.data || []).slice().sort((a, b) => a.index - b.index);
       S.byIdx = new Map(S.castles.map((c) => [c.index, c]));
+      markRuins();
       S._p90 = S._p99 = undefined; // analysis caches
       const [ev, tl] = await Promise.all([
         fetch(dataUrl('events'), { cache: 'no-store' }).then((x) => x.json()).catch(() => []),
         fetch(dataUrl('timeline'), { cache: 'no-store' }).then((x) => x.json()).catch(() => []),
       ]);
-      S.events = ev; S.timeline = tl;
+      S.events = mergeDestruction(ev); S.timeline = fixTimeline(tl);
       renderAll();
       if (typeof announceChanges === 'function') announceChanges(prevByIdx);
     } else renderStatus();
@@ -270,7 +329,7 @@ function renderStatus() {
 }
 
 function factionStats() {
-  const total = S.castles.length || 1;
+  const total = living().length || 1;
   return FACTION_ORDER.map((f) => {
     const cs = S.castles.filter((c) => c.faction === f);
     return {
@@ -310,31 +369,36 @@ function renderStandings() {
   $('#shareBar').innerHTML = stats.filter((s) => s.castles).map((s) =>
     `<div style="--c:${fColor(s.f)};flex:${s.castles}" title="${esc(s.f)} · ${s.castles} · ${fmtPct(s.share)}">${s.share >= 0.06 ? `<span class="share-pct">${fmtPct(s.share)}</span>` : ''}</div>`).join('');
   $('#shareBar').setAttribute('aria-label', stats.map((s) => `${s.f} ${s.castles}`).join(', '));
-  $('#totalCastles').textContent = `${S.castles.length} ${plural(S.castles.length, t('castles_n'))}`;
+  $('#totalCastles').textContent = `${living().length} ${plural(living().length, t('castles_n'))}`
+    + (ruins().length ? ` · ${ruins().length} ${plural(ruins().length, t('ruins_n'))}` : '');
 }
 
 function renderToolbar() {
   $('#factionChips').innerHTML = FACTION_ORDER.map((f) =>
     `<button class="pill ${S.filters.factions.has(f) ? '' : 'off'}" style="--c:${fColor(f)}" data-f="${f}">${crest(f)}${f}</button>`).join('');
-  document.querySelectorAll('#viewMode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === S.filters.mode));
+  document.querySelectorAll('#viewMode button').forEach((b) => b.classList.toggle('on', !S.replay && b.dataset.mode === S.filters.mode));
+  $('#replayBtn').classList.toggle('on', !!S.replay);
 }
 
 // ------------------------------------------------------------------ map
 const U = 30;
 function layout() {
-  const xs = S.castles.map((c) => c.block_x), ys = S.castles.map((c) => c.block_y);
+  const all = S.layoutCastles || S.castles;
+  const xs = all.map((c) => c.block_x), ys = all.map((c) => c.block_y);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   const pos = new Map();
-  for (const c of S.castles) pos.set(c.index, { x: (c.block_x - minX) * U, y: (S.flipY ? c.block_y - minY : maxY - c.block_y) * U });
+  for (const c of all) pos.set(c.index, { x: (c.block_x - minX) * U, y: (S.flipY ? c.block_y - minY : maxY - c.block_y) * U });
   return { pos, w: (maxX - minX) * U, h: (maxY - minY) * U };
 }
 function radius(c, maxC) {
-  if (S.sizeBy === 'uniform') return 10;
+  if (c.destroyed) return 8.5;
+  if (S.sizeBy === 'uniform' || S.replay) return 10;
   if (S.sizeBy === 'strength') return 6 + 10 * Math.max(0, Math.min(1, c.relative_strength || 0));
   return 6.5 + 10 * Math.log1p(c.commanders || 0) / Math.log1p(maxC || 1);
 }
 
 function renderMap() {
+  if (S.replay && !S.replay.drawing) return drawReplay(); // replay.js
   const svg = $('#map');
   if (!S.castles.length) { svg.innerHTML = ''; return; }
   const { pos, w, h } = layout();
@@ -359,33 +423,35 @@ function renderMap() {
       if (seen.has(key)) continue;
       seen.add(key);
       const pa = pos.get(a.index), pb = pos.get(bi);
-      const same = a.faction === b.faction;
+      const same = a.faction === b.faction, dead = a.destroyed || b.destroyed;
       const hl = sel && (a.index === sel.index || bi === sel.index);
       const on = sel ? hl : visible(a) || visible(b);
-      edges += `<line class="edge ${same ? '' : 'front'}" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"
-        ${same ? `stroke="${fColor(a.faction)}" stroke-width="${hl ? 3 : 2}"` : ''}
+      edges += `<line class="edge ${dead ? 'dead' : same ? '' : 'front'}" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"
+        ${same && !dead ? `stroke="${fColor(a.faction)}" stroke-width="${hl ? 3 : 2}"` : ''}
         opacity="${on ? (hl ? 1 : S.showTerr ? (same ? 0.35 : 0.45) : (same ? 0.55 : 0.6)) : 0.06}"/>`;
     }
   }
 
   let nodes = '';
-  const order = S.castles.slice().sort((a, b) => (a.commanders || 0) - (b.commanders || 0)); // big ones on top
+  const order = S.castles.slice().sort((a, b) => !!a.destroyed - !!b.destroyed || (a.commanders || 0) - (b.commanders || 0)); // big ones on top, ruins above all
   for (const c of order) {
     const p = pos.get(c.index), r = radius(c, maxC);
     const flags = flagInfo(c.flags);
     let rings = '';
     if (flags.some((f) => f.kind === 'blood')) rings += `<circle class="blood-ring" r="${r + 8}"/>`;
+    if (flags.some((f) => f.kind === 'weapon')) rings += `<circle class="weapon-ring ${c.flags.WeaponPrepared ? 'ready' : ''}" r="${r + 6}"/>`;
     if (flags.some((f) => f.kind === 'other')) rings += `<circle class="other-ring" r="${r + 5}"/>`;
     if (flags.some((f) => f.kind === 'attack')) rings += `<circle class="attack-ring" r="${r + 3}"/>`;
     nodes += `<g class="castle ${visible(c) ? '' : 'dim'}" data-i="${c.index}" transform="translate(${p.x},${p.y})">
       <circle r="${Math.max(r + 6, 14)}" fill="transparent"/>
       ${rings}
       ${c.index === S.selected ? `<circle class="sel-ring" r="${r + 6}"/>` : ''}
-      <path class="icon" d="${TOWER}" transform="scale(${(r / 8).toFixed(3)})" fill="${fColor(c.faction)}"/>
+      <path class="icon ${c.destroyed ? 'ruin' : ''}" d="${c.destroyed ? RUIN : TOWER}" transform="scale(${(r / 8).toFixed(3)})" fill="${fColor(c.faction)}"/>
       ${S.showIdx || c.index === S.selected ? `<text class="idx" y="${r + 13}">${c.index}</text>` : ''}
     </g>`;
   }
   svg.innerHTML = `${terr}<g>${edges}</g>${S.showTerr ? S.terrLabels : ''}<g>${nodes}</g>`;
+  if (typeof renderStrikes === 'function') renderStrikes(pos);
 
   const anyFlag = (k) => S.castles.some((c) => flagInfo(c.flags).some((f) => f.kind === k));
   const lensLg = typeof lensLegend === 'function' ? lensLegend() : null;
@@ -393,7 +459,9 @@ function renderMap() {
     FACTION_ORDER.map((f) => `<span>${crest(f)}${f}</span>`).join('')) +
     `<span><svg width="24" height="4"><line x1="1" y1="2" x2="23" y2="2" stroke="#e9dcc0" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/></svg>${t('frontline_edge')}</span>` +
     (anyFlag('attack') ? `<span style="color:#ffb4ad">⚔ ${t('under_attack')}</span>` : '') +
-    (anyFlag('blood') ? `<span style="color:#ff8c9b">☾ ${t('blood_moon')}</span>` : '');
+    (anyFlag('blood') ? `<span style="color:#ff8c9b">☾ ${t('blood_moon')}</span>` : '') +
+    (anyFlag('weapon') ? `<span style="color:#ffb35c">${icon('weapon')} ${t('fl_has_weapon')}</span>` : '') +
+    (anyFlag('ruin') ? `<span>${icon('ruin')} ${t('ruins')}</span>` : '');
 }
 
 // ------------------------------------------------------------------ civ-style hex territories
@@ -413,7 +481,7 @@ function pixelToHex(x, y) {
 // Every hex goes to the nearest castle; bigger garrisons reach a little further. Hexes too far from any castle stay unclaimed.
 function computeTiles(pos, maxC) {
   const reach = U * 1.7;
-  const src = S.castles.map((c) => ({ c, p: pos.get(c.index), w: 0.85 + 0.35 * Math.log1p(c.commanders || 0) / Math.log1p(maxC || 1) }));
+  const src = S.castles.map((c) => ({ c, p: pos.get(c.index), w: S.replay ? 1 : 0.85 + 0.35 * Math.log1p(c.commanders || 0) / Math.log1p(maxC || 1) }));
   const [bx, by, bw, bh] = S.home;
   const tiles = new Map();
   const rMin = Math.floor(by / (1.5 * HEX)) - 1, rMax = Math.ceil((by + bh) / (1.5 * HEX)) + 1;
@@ -433,7 +501,7 @@ function computeTiles(pos, maxC) {
 }
 
 function territoryLayer(pos, visible, maxC) {
-  const tiles = S.tiles = computeTiles(pos, maxC);
+  const tiles = S.replay ? replayTiles(pos, maxC) : (S.tiles = computeTiles(pos, maxC));
   const fill = {}, border = {}, clip = {};
   let empty = '', prov = '', selFill = '', selBorder = '';
   const sel = S.selected;
@@ -490,7 +558,7 @@ function regionLabels(tiles, visible) {
   let out = '';
   for (const start of tiles.values()) {
     const k0 = start.q + ',' + start.r;
-    if (!start.owner || seen.has(k0)) continue;
+    if (!start.owner || start.owner.destroyed || seen.has(k0)) continue;
     const f = start.owner.faction, reg = [], stack = [start];
     seen.add(k0);
     while (stack.length) {
@@ -532,7 +600,8 @@ function regionLabels(tiles, visible) {
   return `<g class="fac-labels">${out}</g>`;
 }
 
-const tileOwnerAt = (x, y) => (S.tiles ? S.tiles.get(pixelToHex(x, y))?.owner : null) || null;
+const tileOwnerAt = (x, y) => (S.replay ? S.replay.tiles : S.tiles)?.get(pixelToHex(x, y))?.owner || null;
+const mapCastle = (i) => (S.replay ? S.replay.byIdx : S.byIdx).get(i);
 
 function tooltipAnalysis(c) {
   const { v, k } = analysisRows(c);
@@ -540,7 +609,14 @@ function tooltipAnalysis(c) {
     ${S.lens === 'vuln' ? `<div class="tt-why">${v.why.map(esc).join(' · ')}</div>` : ''}
     ${k ? `<div class="tt-key">${icon('pin')} ${t('key_castle')}: ${t('key_cut', k, plural(k, t('castles_n')))}</div>` : ''}`;
 }
+function ruinRows(c) {
+  const d = destructionOf(c);
+  return `${d ? `<div class="row"><span>${t('last_owner')}</span><span>${accName(d.prev_account)} · ${esc(d.prev_faction)}</span></div>` : ''}
+    ${d?.by ? `<div class="row"><span>${t('shot_from')}</span><span>#${d.by.index} · ${esc(d.by.faction)}</span></div>` : ''}`;
+}
 function castleTooltip(c) {
+  if (c.destroyed) return `<div class="tt-head" style="--c:${UNKNOWN_COLOR}">${icon('ruin')} ${t('castle')} #${c.index}<em>${t('ruins')}</em></div>
+    <div class="row"><span>${t('destroyed_on', fmtAgo(c.captured))}</span><span></span></div>${ruinRows(c)}`;
   const flags = flagInfo(c.flags);
   const en = enemyNeighbours(c).length;
   return `<div class="tt-head" style="--c:${fColor(c.faction)}">${dot(c.faction)}${t('castle')} #${c.index}<em>${esc(c.faction)}</em></div>
@@ -605,16 +681,16 @@ function setupMapInteraction() {
       return;
     }
     const g = e.target.closest('.castle');
-    const c = g ? S.byIdx.get(+g.dataset.i) : S.showTerr && S.view ? tileOwnerAt(svgPoint(svg, e, S.view).x, svgPoint(svg, e, S.view).y) : null;
-    if (c) showTip(castleTooltip(c), e); else hideTip();
+    const c = g ? mapCastle(+g.dataset.i) : S.showTerr && S.view ? tileOwnerAt(svgPoint(svg, e, S.view).x, svgPoint(svg, e, S.view).y) : null;
+    if (c) showTip(S.replay ? replayTooltip(c) : castleTooltip(c), e); else hideTip();
   });
   svg.addEventListener('pointerup', (e) => {
     const wasDrag = drag && drag.moved;
     drag = null;
     svg.classList.remove('dragging');
-    if (wasDrag) return;
+    if (wasDrag || S.replay) return;
     const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('.castle');
-    const c = g ? S.byIdx.get(+g.dataset.i) : S.showTerr ? tileOwnerAt(svgPoint(svg, e, S.view).x, svgPoint(svg, e, S.view).y) : null;
+    const c = g ? mapCastle(+g.dataset.i) : S.showTerr ? tileOwnerAt(svgPoint(svg, e, S.view).x, svgPoint(svg, e, S.view).y) : null;
     select(c ? c.index : null);
   });
   svg.addEventListener('pointerleave', hideTip);
@@ -627,6 +703,7 @@ function setupMapInteraction() {
 }
 
 function select(idx) {
+  if (S.replay) exitReplay();
   S.selected = idx;
   renderMap();
   renderSide();
@@ -636,14 +713,15 @@ function select(idx) {
 // ------------------------------------------------------------------ side panel
 function renderSide() {
   const el = $('#side');
+  if (S.replay) { el.innerHTML = replayFeed(); return; }
   const c = S.selected != null ? S.byIdx.get(S.selected) : null;
   el.innerHTML = c ? castleCard(c) : overview();
 }
 
 function overview() {
-  const recent = S.castles.filter((c) => c.captured).sort((a, b) => b.captured.localeCompare(a.captured)).slice(0, 8);
+  const recent = living().filter((c) => c.captured).sort((a, b) => b.captured.localeCompare(a.captured)).slice(0, 8);
   const strong = S.castles.slice().sort((a, b) => (b.commanders || 0) - (a.commanders || 0)).slice(0, 5);
-  const hot = S.castles.filter((c) => flagInfo(c.flags).length);
+  const hot = living().filter((c) => flagInfo(c.flags).length);
   const row = (c, right) => `<li data-i="${c.index}" style="--c:${fColor(c.faction)}">
       <div><div class="t">${t('castle')} #${c.index}</div><div class="s">${esc(c.faction)} · ${accName(c.account)}</div></div>
       <div class="r">${right}</div></li>`;
@@ -652,6 +730,10 @@ function overview() {
       row(c, flagInfo(c.flags).map((f) => `<b>${flagIcon(f.kind)} ${esc(f.label)}</b>`).join(''))).join('')}</ul></section>` : ''}
     <section><h3>${icon('flag')}${t('recent_title')}</h3><p class="hint">${t('recent_hint')}</p>
       <ul class="feed">${recent.map((c) => row(c, `<b>${fmtAgo(c.captured)}</b>${fmtDate(c.captured)}`)).join('')}</ul></section>
+    ${ruins().length ? `<section><h3>${icon('ruin')}${t('ruins_title')}</h3><p class="hint">${t('ruins_hint')}</p>
+      <ul class="feed">${ruins().map((c) => { const d = destructionOf(c); return `<li data-i="${c.index}" style="--c:${UNKNOWN_COLOR}">
+        <div><div class="t">${t('castle')} #${c.index}</div><div class="s">${d?.by ? `${t('shot_from')} #${d.by.index} · ${esc(d.by.faction)}` : t('ruins')}</div></div>
+        <div class="r"><b>${fmtAgo(c.captured)}</b>${fmtDate(c.captured)}</div></li>`; }).join('')}</ul></section>` : ''}
     <section><h3>${icon('shield')}${t('strong_title')}</h3><p class="hint">${t('strong_hint')}</p>
       <ul class="feed">${strong.map((c) => row(c, `<b>${fmtNum(c.commanders)}</b>${plural(c.commanders || 0, t('cmd_n'))}`)).join('')}</ul></section>
   </div>`;
@@ -666,7 +748,43 @@ function cardAnalysis(c) {
     ${k ? `<p class="key-note">${icon('pin')} <b>${t('key_castle')}</b> — ${t('key_cut', k, plural(k, t('castles_n')))}</p>` : ''}
   </section>`;
 }
+function neighbourList(c) {
+  return `<section><h3>${t('neighbours')}</h3>
+        <ul class="neigh">${(c.adjacent_castle_indices || []).map((i) => {
+          const n = S.byIdx.get(i);
+          if (!n) return `<li class="faint">#${i} · ${t('not_in_data')}</li>`;
+          if (n.destroyed) return `<li data-i="${i}">${dot(null)}<span>#${i} <span class="acc">${t('ruins')}</span></span><span>${icon('ruin')}</span></li>`;
+          const enemy = !c.destroyed && n.faction !== c.faction;
+          return `<li data-i="${i}" class="${enemy ? 'enemy' : ''}">${dot(n.faction)}
+            <span>#${i} <span class="acc">${accName(n.account)}</span></span>
+            <span class="num">${enemy ? `<span class="tag">⚔ ${t('enemy')}</span> ` : ''}${fmtNum(n.commanders)}</span></li>`;
+        }).join('')}</ul>
+      </section>`;
+}
+function ruinCard(c) {
+  const d = destructionOf(c), hist = S.events.filter((e) => e.index === c.index);
+  return `<div class="castle-card ruined" style="--c:${UNKNOWN_COLOR}">
+    <div class="head">
+      <button class="close" data-close title="×">✕</button>
+      <div class="kicker">${icon('ruin')} ${t('ruins')}</div>
+      <h2>${t('castle')} #${c.index}</h2>
+      <div class="since">${t('destroyed_on', fmtDate(c.captured))} · ${fmtAgo(c.captured)}</div>
+    </div>
+    <div class="side-scroll">
+      ${d ? `<section><ul class="neigh">
+        <li>${dot(d.prev_faction)}<span>${t('last_owner')}</span><span>${accName(d.prev_account)}</span></li>
+        ${d.by ? `<li data-i="${d.by.index}">${dot(d.by.faction)}<span>${t('shot_from')} #${d.by.index}</span><span>${accName(d.by.account)}</span></li>` : ''}
+      </ul></section>` : ''}
+      ${neighbourList(c)}
+      <section><h3>${t('history')}</h3>
+        ${hist.length ? `<ul class="events">${hist.map(eventLine).join('')}</ul>` : `<p class="hint">${t('no_history')}</p>`}
+      </section>
+      <p class="hint" style="margin-top:18px">${t('position')}: x ${c.block_x}, y ${c.block_y}</p>
+    </div>
+  </div>`;
+}
 function castleCard(c) {
+  if (c.destroyed) return ruinCard(c);
   const flags = flagInfo(c.flags);
   const en = enemyNeighbours(c);
   const adj = c.adjacent_castle_indices || [];
@@ -690,16 +808,7 @@ function castleCard(c) {
       <section><h3>${t('flags')}</h3>
         ${flags.length ? flags.map((f) => `<span class="flag ${f.kind}" title="${esc(f.key)}">${flagIcon(f.kind)} ${esc(f.label)}</span>`).join('') : `<p class="hint">${t('no_flags')}</p>`}
       </section>
-      <section><h3>${t('neighbours')}</h3>
-        <ul class="neigh">${adj.map((i) => {
-          const n = S.byIdx.get(i);
-          if (!n) return `<li class="faint">#${i} · ${t('not_in_data')}</li>`;
-          const enemy = n.faction !== c.faction;
-          return `<li data-i="${i}" class="${enemy ? 'enemy' : ''}">${dot(n.faction)}
-            <span>#${i} <span class="acc">${accName(n.account)}</span></span>
-            <span class="num">${enemy ? `<span class="tag">⚔ ${t('enemy')}</span> ` : ''}${fmtNum(n.commanders)}</span></li>`;
-        }).join('')}</ul>
-      </section>
+      ${neighbourList(c)}
       <section><h3>${t('history')}</h3>
         ${hist.length ? `<ul class="events">${hist.map(eventLine).join('')}</ul>` : `<p class="hint">${t('no_history')}</p>`}
       </section>
@@ -735,6 +844,14 @@ function renderTable() {
     <thead><tr>${COLS.map((c) => `<th data-sort="${c.key}" class="${c.r ? 'r' : ''} ${c.key === S.sort.key ? 'sorted' : ''}">${t(c.label)}${c.key === S.sort.key ? (S.sort.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((c) => {
       const flags = flagInfo(c.flags);
+      if (c.destroyed) {
+        const d = destructionOf(c);
+        return `<tr data-i="${c.index}" class="ruined ${c.index === S.selected ? 'sel' : ''}">
+          <td class="idxcell">#${c.index}</td>
+          <td><div class="who">${dot(null)}<div>${t('ruins')}<small>${d ? `${t('was_held')} ${accName(d.prev_account)} · ${esc(d.prev_faction)}` : ''}</small></div></div></td>
+          <td class="r">—</td><td>—</td><td class="r">—</td><td class="r">—</td>
+          <td><span class="flag ruin" title="${esc(fmtDate(c.captured))}">${flagIcon('ruin')} ${t('fl_ruin')} ${fmtAgo(c.captured)}</span></td></tr>`;
+      }
       const en = enemyNeighbours(c).length;
       return `<tr data-i="${c.index}" class="${c.index === S.selected ? 'sel' : ''}">
         <td class="idxcell">#${c.index}</td>
@@ -751,7 +868,14 @@ function renderTable() {
 function eventLine(e) {
   const when = `<time title="${esc(e.detected)}">${fmtDate(e.detected)}</time>`;
   let body;
-  if (e.type === 'capture') {
+  if (e.type === 'destroyed') {
+    body = `${icon('ruin')} <b>#${e.index}</b> ${fTag(e.prev_faction)} <span class="muted">${accName(e.prev_account)}</span>
+      ${e.by ? `${t('ev_destroyed')} <b>#${e.by.index}</b> ${fTag(e.by.faction)} <span class="muted">${accName(e.by.account)}</span>` : t('ev_destroyed_plain')}`;
+  } else if (e.type === 'fired') {
+    body = `${icon('weapon')} <b>#${e.index}</b> ${fTag(e.faction)} ${t('ev_fired')} <b>#${e.target}</b>`;
+  } else if (e.type === 'capture' && e.prev_flags?.Destroyed) {
+    body = `<b>#${e.index}</b> ${t('ev_capture')}: ${icon('ruin')} ${t('ruins')} <span class="arrow">→</span> ${fTag(e.faction)} <span class="muted">${accName(e.account)}</span>`;
+  } else if (e.type === 'capture') {
     body = `<b>#${e.index}</b> ${t('ev_capture')}: ${fTag(e.prev_faction)} <span class="muted">${accName(e.prev_account)}</span>
       <span class="arrow">→</span> ${fTag(e.faction)} <span class="muted">${accName(e.account)}</span>`;
   } else if (e.type === 'flags') {
@@ -760,7 +884,7 @@ function eventLine(e) {
   } else {
     body = `<b>#${e.index}</b> ${t('ev_' + e.type)} ${fTag(e.faction)} <span class="muted">${accName(e.account)}</span>`;
   }
-  return `<li data-i="${e.index}">${when}<span>${body}</span></li>`;
+  return `<li data-i="${e.index}" class="${e.type === 'destroyed' || e.type === 'fired' ? 'boom' : ''}">${when}<span>${body}</span></li>`;
 }
 
 function legendHtml(names) { return `<div class="legend">${names.map((f) => `<span>${dot(f)}${esc(f)}</span>`).join('')}</div>`; }
@@ -774,7 +898,7 @@ const ticks = (max, n = 4) => Array.from({ length: n + 1 }, (_, i) => (max / n) 
 
 function renderChronicle() {
   const el = $('#tab-chronicle');
-  const list = S.events.filter((e) => { const c = S.byIdx.get(e.index); return !c || matches(c) || S.filters.factions.has(e.prev_faction); });
+  const list = S.events.filter((e) => { if (e.type === 'fired') return false; const c = S.byIdx.get(e.index); return !c || matches(c) || S.filters.factions.has(e.prev_faction); });
   el.innerHTML = `<p class="tab-intro">${t('intro_chronicle')}</p>
     <div class="chart-block"><h4>${t('captures_title')}</h4><div id="capHost"></div></div>
     <div class="chart-block"><h4>${t('changes_title')}</h4>
@@ -784,7 +908,7 @@ function renderChronicle() {
 
 // Stacked histogram of when each current owner captured their castle.
 function renderCaptures(el) {
-  const cs = S.castles.filter(matches).filter((c) => c.captured);
+  const cs = living().filter(matches).filter((c) => c.captured);
   if (!cs.length) { el.innerHTML = ''; return; }
   const times = cs.map((c) => new Date(c.captured).getTime());
   const span = Date.now() - Math.min(...times);
@@ -838,7 +962,7 @@ function renderCaptures(el) {
 
 function renderAccounts() {
   const m = new Map();
-  for (const c of S.castles.filter(matches)) {
+  for (const c of living().filter(matches)) {
     const a = m.get(c.account) || { account: c.account, castles: [], commanders: 0, factions: new Set() };
     a.castles.push(c.index); a.commanders += c.commanders || 0; a.factions.add(c.faction);
     m.set(c.account, a);
@@ -863,11 +987,11 @@ function toggleFaction(f) {
 function setup() {
   $('#flipY').checked = S.flipY;
   $('#refreshBtn').addEventListener('click', () => loadAll(true));
-  $('#langBtn').addEventListener('click', () => { S.lang = S.lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('lang', S.lang); renderAll(); });
+  $('#langBtn').addEventListener('click', () => { S.lang = S.lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('lang', S.lang); renderAll(); if (S.replay) renderPlayer(); });
   $('#factionChips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) toggleFaction(b.dataset.f); });
   $('#banners').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) toggleFaction(b.dataset.f); });
-  $('#viewMode').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { S.filters.mode = b.dataset.mode; rerenderFiltered(); } });
-  $('#search').addEventListener('input', (e) => { S.filters.q = e.target.value.trim(); rerenderFiltered(); });
+  $('#viewMode').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { if (S.replay) exitReplay(); S.filters.mode = b.dataset.mode; rerenderFiltered(); } });
+  $('#search').addEventListener('input', (e) => { const q = e.target.value.trim(); if (S.replay) exitReplay(); S.filters.q = q; rerenderFiltered(); });
   $('#sizeBy').addEventListener('change', (e) => { S.sizeBy = e.target.value; renderMap(); });
   $('#showIdx').addEventListener('change', (e) => { S.showIdx = e.target.checked; renderMap(); });
   $('#showTerr').addEventListener('change', (e) => { S.showTerr = e.target.checked; renderMap(); });

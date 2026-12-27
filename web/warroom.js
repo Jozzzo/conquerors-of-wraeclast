@@ -19,7 +19,7 @@ Object.assign(I18N.en, {
   borders_ours: 'borders {0} of ours', enemies_around: '{0} enemies around',
   toast_gain: 'We captured castle #{0}', toast_gain_sub: 'taken from {0}',
   toast_loss: 'We lost castle #{0}', toast_loss_sub: '{0} took it',
-  toast_attack: 'Castle #{0} is under attack!', toast_blood: 'Blood moon over our castle #{0}',
+  toast_destroyed: 'Our castle #{0} was destroyed!', toast_attack: 'Castle #{0} is under attack!', toast_blood: 'Blood moon over our castle #{0}',
   title_alert: 'UNDER ATTACK',
   disclaimer: "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.",
 });
@@ -40,7 +40,7 @@ Object.assign(I18N.ru, {
   borders_ours: 'граничит с {0} нашими', enemies_around: 'врагов вокруг: {0}',
   toast_gain: 'Мы захватили замок #{0}', toast_gain_sub: 'отбит у {0}',
   toast_loss: 'Мы потеряли замок #{0}', toast_loss_sub: 'его взяли {0}',
-  toast_attack: 'Замок #{0} атакуют!', toast_blood: 'Кровавая луна над нашим замком #{0}',
+  toast_destroyed: 'Наш замок #{0} уничтожен!', toast_attack: 'Замок #{0} атакуют!', toast_blood: 'Кровавая луна над нашим замком #{0}',
   title_alert: 'НАС АТАКУЮТ',
   disclaimer: "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.",
 });
@@ -137,7 +137,7 @@ function warState(f) {
   const mine = S.castles.filter((c) => c.faction === f);
   const attacked = mine.filter(isHot);
   const offense = S.castles.filter((c) => c.faction !== f && isHot(c) && neighbours(c).some((n) => n.faction === f));
-  const targets = S.castles.filter((c) => c.faction !== f && neighbours(c).some((n) => n.faction === f))
+  const targets = living().filter((c) => c.faction !== f && neighbours(c).some((n) => n.faction === f))
     .map((c) => ({ c, ours: neighbours(c).filter((n) => n.faction === f).length }))
     .sort((a, b) => (a.c.commanders || 0) - (b.c.commanders || 0) || b.ours - a.ours).slice(0, 5);
   const threats = mine.map((c) => ({ c, en: enemyNeighbours(c).length })).filter((x) => x.en)
@@ -148,9 +148,9 @@ function warState(f) {
 function awaySummary(f) {
   if (!S.prevVisit) return null;
   const since = S.prevVisit;
-  const evs = S.events.filter((e) => e.type === 'capture' && new Date(e.detected).getTime() > since);
-  let gain = evs.filter((e) => e.faction === f && e.prev_faction !== f).length;
-  const loss = evs.filter((e) => e.prev_faction === f && e.faction !== f).length;
+  const evs = S.events.filter((e) => (e.type === 'capture' || e.type === 'destroyed') && new Date(e.detected).getTime() > since);
+  let gain = evs.filter((e) => e.type === 'capture' && e.faction === f && e.prev_faction !== f).length;
+  const loss = evs.filter((e) => e.prev_faction === f && (e.type === 'destroyed' || e.faction !== f)).length;
   if (!evs.length) gain = S.castles.filter((c) => c.faction === f && c.captured && new Date(c.captured).getTime() > since).length;
   return { since, gain, loss };
 }
@@ -220,6 +220,14 @@ function announceChanges(prevByIdx) {
   for (const c of S.castles) {
     const o = prevByIdx.get(c.index);
     if (!o) continue;
+    if (c.destroyed) {
+      if (!o.destroyed && o.faction === f) toast('loss', t('toast_destroyed', c.index), accName(o.account), c);
+      continue;
+    }
+    if (o.destroyed) {
+      if (c.faction === f) toast('gain', t('toast_gain', c.index), t('ruins'), c);
+      continue;
+    }
     if (o.faction !== c.faction) {
       if (c.faction === f) toast('gain', t('toast_gain', c.index), t('toast_gain_sub', esc(o.faction)), c);
       else if (o.faction === f) toast('loss', t('toast_loss', c.index), t('toast_loss_sub', esc(c.faction)), c);
